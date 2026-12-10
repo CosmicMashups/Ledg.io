@@ -61,6 +61,12 @@ Input to S7, alongside `S7_HANDOFF.md`. Approved by the owner on 2026-12-10. No 
   `src/web/src/ui/motion.ts`: short, no bounce, nothing on page load, fades only when less motion is asked for.
 - Settings has three tabs: Company, Users, Roles.
 
+## Stage 4 choices (owner, 2026-12-10)
+- Totals and actions: both placements are built, chosen under Settings, Preferences (kept per computer). Default: pinned at the bottom.
+- Settings is open to everyone for Preferences; Company, Users and Roles stay with the administrator.
+- Foreign currency: Currency and Rate columns show on demand, and by themselves for a draft that has foreign lines.
+- Journals: one list, drafts first, with status, date and search filters.
+
 ## Components
 - shadcn/ui on React Aria, with Tailwind, restyled to the tokens above.
 - The React Aria base is recent: try the account picker and date field first, including typing and paste.

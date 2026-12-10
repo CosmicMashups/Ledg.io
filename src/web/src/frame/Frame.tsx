@@ -1,9 +1,10 @@
 import { BookOpenText, CalendarBlank, ChartBar, Gear, House, List, ListNumbers, SidebarSimple, SignOut } from '@phosphor-icons/react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Button } from 'react-aria-components'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useSession } from '@/auth/session'
 import { showDate } from '@/lib/dates'
+import { unsaved } from '@/lib/preferences'
 import { savedTheme, saveTheme, type Theme } from '@/theme'
 import { enter, gsap, reduced, useEnterOnChange, useGSAP } from '@/ui/motion'
 import { useCompany } from './company'
@@ -14,12 +15,12 @@ const items = [
   { to: '/accounts', label: 'Accounts', icon: ListNumbers },
   { to: '/reports', label: 'Reports', icon: ChartBar },
   { to: '/periods', label: 'Periods', icon: CalendarBlank },
-  { to: '/settings', label: 'Settings', icon: Gear, adminOnly: true },
+  { to: '/settings', label: 'Settings', icon: Gear },
 ]
 
 const row = 'flex min-h-9 pointer-coarse:min-h-11 items-center gap-3 rounded-[4px] px-3 cursor-pointer hover:bg-side-hover focus-visible:outline-focus-side'
 
-export function Frame({ isAdmin, email }: { isAdmin: boolean; email: string }) {
+export function Frame({ email }: { email: string }) {
   const { signOut } = useSession()
   const { company } = useCompany()
   const [narrow, setNarrow] = useState(() => localStorage.getItem('ledg.sidebar') === 'icons')
@@ -63,7 +64,7 @@ export function Frame({ isAdmin, email }: { isAdmin: boolean; email: string }) {
         </div>
         <div ref={drawer} className={`flex-1 flex-col justify-between gap-6 px-2 pb-3 lg:flex ${menu ? 'flex' : 'max-lg:hidden'}`}>
           <nav aria-label="Main" className="flex flex-col gap-1">
-            {items.filter((i) => isAdmin || !i.adminOnly).map(({ to, label, icon: Icon }) => (
+            {items.map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} end={to === '/'} title={narrow ? label : undefined}
                 className={({ isActive }) => `${row} ${isActive ? 'bg-side-hover text-here font-semibold' : ''}`}>
                 <Icon size={20} aria-hidden /><span className={text}>{label}</span>
@@ -96,6 +97,14 @@ export function Frame({ isAdmin, email }: { isAdmin: boolean; email: string }) {
 
 function CompanyBar() {
   const { state, companies, company, period, choose } = useCompany()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const swap = (id: string) => {
+    if (unsaved.journal && !confirm('This journal has changes that are not saved to the server. Switch company anyway?')) return
+    // a journal belongs to its company
+    if (pathname.startsWith('/journals/')) navigate('/journals')
+    choose(id)
+  }
   return (
     <header className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-panel px-4 py-2 lg:px-8">
       {state === 'failed' && <p role="alert" className="text-error">Company details could not be loaded. Reload the page.</p>}
@@ -104,7 +113,7 @@ function CompanyBar() {
       {state === 'ready' && company && (
         <>
           {companies.length > 1
-            ? <select aria-label="Company" value={company.id} onChange={(e) => choose(e.target.value)}
+            ? <select aria-label="Company" value={company.id} onChange={(e) => swap(e.target.value)}
                 className="min-h-9 pointer-coarse:min-h-11 max-w-full rounded-[4px] border border-field bg-page px-2 font-semibold">
                 {companies.map((c) => <option key={c.id} value={c.id}>{c.legalName}</option>)}
               </select>

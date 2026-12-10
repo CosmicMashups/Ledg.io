@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Dialog, Form, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { onCodeNeeded } from '@/api/client'
+import { useCompany } from '@/frame/company'
 import { Button, Field, Problem } from '@/ui/controls'
 import { enter } from '@/ui/motion'
 import { useSession } from './session'
@@ -10,13 +11,16 @@ const arrive = (el: HTMLElement | null) => { if (el) enter(el, { y: 8, scale: 0.
 /** The one dialog in the app: a protected action waits here for a fresh code, then carries on where it was. */
 export function CodeDialog() {
   const { supabase } = useSession()
+  const { company } = useCompany()
+  const [action, setAction] = useState('')
   const [open, setOpen] = useState(false)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const answer = useRef<(ok: boolean) => void>(undefined)
 
   useEffect(() => {
-    onCodeNeeded(() => new Promise((resolve) => {
+    onCodeNeeded((what) => new Promise((resolve) => {
+      setAction(what)
       answer.current = resolve
       setProblem('')
       setOpen(true)
@@ -50,7 +54,7 @@ export function CodeDialog() {
             setBusy(false)
           }}>
             <Heading slot="title" className="text-lg font-semibold">Enter your code again</Heading>
-            <p className="text-muted">This action needs a recent code from your authenticator app. What you typed is kept.</p>
+            <p className="text-muted">To {action}{company ? ` in ${company.legalName}` : ''}, enter a recent code from your authenticator app. What you typed is kept.</p>
             <Problem>{problem}</Problem>
             <Field label="6-digit code" name="code" isRequired autoFocus input={{ inputMode: 'numeric', autoComplete: 'one-time-code', maxLength: 7 }} />
             <div className="flex gap-2">

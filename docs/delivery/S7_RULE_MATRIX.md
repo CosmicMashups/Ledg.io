@@ -93,3 +93,28 @@ Tests: `tests/Ledg.Api.Tests/SetupApiTests.cs`, `src/web/src/lib/accounts.test.t
 | S2-17 | The page is revalidated on each load | server |
 
 Not yet checked: these screens against the real server and identity project; a screen reader.
+
+## Stage 4: journals, entry, posting, reversal, correction
+
+Tests: `src/web/src/lib/journal.test.ts` and `src/web/e2e/stage4.spec.ts` (API and identity project stubbed).
+
+| Rule | What must hold | Notes |
+|---|---|---|
+| S4-1 | A date is accepted as 12/10/2026, 10 Dec or 2026-12-10; an impossible date is refused | unit |
+| S4-2 | Amounts allow thousands separators and 4 decimals; negatives and text are refused | unit |
+| S4-3 | Totals are exact and translate foreign lines as the server does | unit |
+| S4-4 | Empty lines are not sent; each wrong line is named beside it | unit |
+| S4-5 | Pasted rows fill lines; bad rows are kept and marked; ordinary text pastes normally | unit |
+| S4-10 | Entry and saving work without a mouse; only Enter adds a line | |
+| S4-11 | Marked rows stop the save | |
+| S4-12 | Unsaved work is kept in the browser and offered back | |
+| S4-13 | Posting confirms the company and posts the version read | |
+| S4-14 | Faults from the check are listed and nothing is posted | |
+| S4-15 | Reversing and correcting ask first and use the date given | |
+| S4-16 | A viewer reads and is offered no actions | |
+| S4-17 | The totals bar sits where the person chose | |
+| S4-18 | Light and dark: no serious accessibility findings, no sideways page scroll | |
+| S4-19 | Faults stay on screen when Check saves the draft first | |
+
+Not yet checked: these screens against the real server and identity project; a screen reader.
+Not tested: switching company with unsaved work asks first; the code dialog naming the action and company; the closing-tab warning; the 7-day expiry of local copies.

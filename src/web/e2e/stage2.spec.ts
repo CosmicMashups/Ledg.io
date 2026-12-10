@@ -49,7 +49,10 @@ test('S2-10 signing in returns to the page asked for', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Journals' })).toBeVisible()
   await expect(page.getByText('Example Trading Company')).toBeVisible()
   await expect(page.getByText('Open period: 1 Jan 2026 to 31 Dec 2099')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('link', { name: 'Preferences' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Users' })).toHaveCount(0)
+  await page.goBack()
 })
 
 test('S2-11 a wrong password says no more than that', async ({ page }) => {
