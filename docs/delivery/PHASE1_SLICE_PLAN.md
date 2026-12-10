@@ -45,7 +45,7 @@ If the timeline matters more than scope, keep E1 audit tamper-evidence, E4 and E
 Records may reference Expens.io Business and/or HRIS (payroll), but Ledg.io must work fully with neither (OBJ-005, OBJ-006, ARCH-X007).
 
 - No Phase 1 workflow may require a source system: every field that points to one is optional, and all tests of E1–E8 pass with no integration configured.
-- Keep two things separate. The **source key** (`source_system`, `source_id`, `event_type`) means "this journal was created from that event" and prevents posting it twice. A **reference** means "this journal relates to that record": many per journal, many journals per record, no effect on duplicate control. Only the source key exists today; references are to be designed with S4 and must be covered by E1 verification.
+- Keep two things separate. The **source key** (`source_system`, `source_id`, `event_type`) means "this journal was created from that event" and prevents posting it twice. A **reference** means "this journal relates to that record": many per journal, many journals per record, no effect on duplicate control. Only the source key exists today; references are built in S4 (`S4_RULE_MATRIX.md`) and are covered by E1 verification.
 - A reference must stay readable when the source is unavailable or not connected: store the external ID and a display label, not only a live lookup.
 - Done early (migration 0013): `Idempotency-Key` on every existing write. S4 must use the same path for draft creation.
 - Fixed (migration 0011): a source key now needs `source_system`, `source_id` and `event_type` together, so an empty `event_type` can no longer bypass `uq_journal_source_key`.
