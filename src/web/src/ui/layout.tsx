@@ -39,7 +39,8 @@ export function Panel({ title, action, onSave, onClose, children }: {
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const box = useRef<HTMLElement>(null)
-  const close = () => leave(box.current, onClose, { xPercent: 100 })
+  // not while saving: a refusal would have nowhere to show
+  const close = () => { if (!busy) leave(box.current, onClose, { xPercent: 100 }) }
   useGSAP(() => enter(box.current, { xPercent: 100 }, 0.3))
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null
@@ -77,7 +78,7 @@ export function Panel({ title, action, onSave, onClose, children }: {
         </div>
         <div className="flex gap-2 border-t border-line px-5 py-4">
           <Button type="submit" isPending={busy}>{action}</Button>
-          <Button variant="quiet" onPress={close}>Cancel</Button>
+          <Button variant="quiet" isDisabled={busy} onPress={close}>Cancel</Button>
         </div>
       </Form>
     </aside>
@@ -137,9 +138,11 @@ export function useLoad<T>(read: () => Promise<{ data?: T }>, key: string) {
   reader.current = read
   useEffect(() => {
     let stale = false
+    // what was already read for this key stays
+    const failed = () => setState((last) => ({ key, data: last.key === key ? last.data : undefined, failed: true }))
     reader.current().then(
-      ({ data }) => { if (!stale) setState({ key, data, failed: data === undefined }) },
-      () => { if (!stale) setState({ key, failed: true }) })
+      ({ data }) => { if (!stale) data === undefined ? failed() : setState({ key, data }) },
+      () => { if (!stale) failed() })
     return () => { stale = true }
   }, [key, round])
   const reload = useCallback(() => setRound((r) => r + 1), [])

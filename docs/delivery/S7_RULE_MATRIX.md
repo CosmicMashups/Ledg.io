@@ -81,5 +81,15 @@ Tests: `tests/Ledg.Api.Tests/SetupApiTests.cs`, `src/web/src/lib/accounts.test.t
 | S3-14 | Trying again recovers after companies could not be loaded | |
 | S3-15 | A role or user change that never arrives is reported | checkbox enabled again |
 | S3-16 | On a narrow screen nothing behind the pane can be reached | released on close |
+| S3-17 | Switching company closes the open form | accounts import, fiscal year |
+| S3-18 | Signing out while the code is asked leaves nothing waiting | |
+| S3-19 | A CSV file that is not UTF-8 is refused before sending | |
+| S3-20 | Companies that failed to load are not reported as none | retry on each screen |
+| S3-21 | Another login in the browser replaces the one shown | |
+| S3-22 | A user ID is saved in lower case | |
+| S3-23 | The pane stays open while saving | Cancel disabled, Escape ignored |
+| S3-24 | A list that fails to refresh stays on screen | |
+| S3-25 | A blank TIN or address clears it; unsent stays | server |
+| S2-17 | The page is revalidated on each load | server |
 
 Not yet checked: these screens against the real server and identity project; a screen reader.

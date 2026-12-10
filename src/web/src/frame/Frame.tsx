@@ -1,5 +1,5 @@
 import { BookOpenText, CalendarBlank, ChartBar, Gear, House, List, ListNumbers, SidebarSimple, SignOut } from '@phosphor-icons/react'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Button } from 'react-aria-components'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useSession } from '@/auth/session'
@@ -21,6 +21,7 @@ const row = 'flex min-h-9 pointer-coarse:min-h-11 items-center gap-3 rounded-[4p
 
 export function Frame({ isAdmin, email }: { isAdmin: boolean; email: string }) {
   const { signOut } = useSession()
+  const { company } = useCompany()
   const [narrow, setNarrow] = useState(() => localStorage.getItem('ledg.sidebar') === 'icons')
   const [menu, setMenu] = useState(false)
   const [theme, setTheme] = useState(savedTheme)
@@ -87,7 +88,7 @@ export function Frame({ isAdmin, email }: { isAdmin: boolean; email: string }) {
       </div>
       <div className="min-w-0 flex-1">
         <CompanyBar />
-        <main id="content" ref={main} tabIndex={-1} className="px-4 py-6 outline-none lg:px-8"><Outlet /></main>
+        <main id="content" ref={main} tabIndex={-1} className="px-4 py-6 outline-none lg:px-8"><Fragment key={company?.id}><Outlet /></Fragment></main>
       </div>
     </div>
   )

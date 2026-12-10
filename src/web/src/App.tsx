@@ -23,7 +23,7 @@ export function App() {
 
   const { me, email } = session
   return (
-    <CompanyProvider userId={me.id}>
+    <CompanyProvider key={me.id} userId={me.id}>
       <Toaster position="bottom-right" />
       <CodeDialog />
       <Routes>

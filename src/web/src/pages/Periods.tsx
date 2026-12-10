@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/auth/session'
-import { useCompany } from '@/frame/company'
+import { NoCompany, useCompany } from '@/frame/company'
 import { capital, nextFiscalYearStart } from '@/lib/accounts'
 import { showDate, today } from '@/lib/dates'
 import { problemText } from '@/lib/problem'
@@ -39,10 +39,10 @@ export function Periods({ isAdmin }: { isAdmin: boolean }) {
           <Field label="Fiscal year" name="year" type="number" isRequired defaultValue={start.slice(0, 4)} hint="The calendar year it starts or ends in." />
         </Panel>
       )}>
-        {!company ? <p>Add a company in Settings first.</p>
+        {!company ? <NoCompany>Add a company in Settings first.</NoCompany>
           : !periods.data ? <Loading failed={periods.failed} what="periods" retry={periods.reload} />
             : years.length === 0 ? <p>No fiscal year yet.{isAdmin && ' Create one so entries can be dated.'}</p>
-              : years.map((year) => (
+              : [periods.failed && <Loading key="failed" failed what="periods" retry={periods.reload} />, ...years.map((year) => (
                 <section key={year} className="mb-6">
                   <h2 className="mb-1">Fiscal year {year}</h2>
                   <Table label={`Periods of fiscal year ${year}`} head={['From', 'To', 'Status']}>
@@ -51,7 +51,7 @@ export function Periods({ isAdmin }: { isAdmin: boolean }) {
                     ))}
                   </Table>
                 </section>
-              ))}
+              ))]}
       </Split>
     </>
   )

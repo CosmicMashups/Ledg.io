@@ -24,7 +24,7 @@ export function Companies() {
       <Split panel={open && (open.company
         ? <CompanySettings key={open.company.id} company={open.company} onClose={close} onDone={done} />
         : <NewCompany onClose={close} onDone={done} />)}>
-        {state === 'failed' ? <Loading failed what="companies" retry={reload} />
+        {state !== 'ready' && !companies.length ? <Loading failed={state === 'failed'} what="companies" retry={reload} />
           : companies.length === 0 ? <p>No company yet. Add the first one to start the books.</p>
             : (
               <Table label="Companies" head={['Legal name', 'Currency', 'TIN', 'Second person to post', 'Action']}>
@@ -76,7 +76,7 @@ function CompanySettings({ company, onClose, onDone }: { company: Company; onClo
       const vat = String(v.get('vat'))
       const { error, response } = await api.PUT('/api/entities/{entityId}/settings', {
         params: { path: { entityId: company.id } },
-        body: { registeredAddress: String(v.get('address')).trim() || null, tin: String(v.get('tin')).trim() || null, makerChecker: v.has('maker'), vatRegistered: vat ? vat === 'yes' : null },
+        body: { registeredAddress: String(v.get('address')).trim(), tin: String(v.get('tin')).trim(), makerChecker: v.has('maker'), vatRegistered: vat ? vat === 'yes' : null },
       })
       if (!response.ok) return problemText(error, response.status)
       onDone('Company saved')

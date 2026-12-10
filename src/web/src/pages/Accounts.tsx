@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import type { components } from '@/api/schema'
 import { useSession } from '@/auth/session'
-import { useCompany } from '@/frame/company'
+import { NoCompany, useCompany } from '@/frame/company'
 import { accountTypes, capital, findAccounts, parentChoices, tree } from '@/lib/accounts'
 import { problemText } from '@/lib/problem'
 import { Button, Field } from '@/ui/controls'
@@ -44,11 +44,12 @@ export function Accounts({ isAdmin }: { isAdmin: boolean }) {
         ? <Import key="import" entityId={entityId} onClose={close} onDone={(n) => done(`Imported ${n} accounts`)} />
         : <AccountForm key={open.form === 'edit' ? open.account.id : 'new'} entityId={entityId} all={all}
             account={open.form === 'edit' ? open.account : undefined} onClose={close} onDone={done} />)}>
-        {!company ? <p>Add a company in Settings first.</p>
+        {!company ? <NoCompany>Add a company in Settings first.</NoCompany>
           : !accounts.data ? <Loading failed={accounts.failed} what="accounts" retry={accounts.reload} />
             : all.length === 0 ? <p>No accounts yet.{isAdmin && ' Add one, or import your chart of accounts from a CSV file.'}</p>
               : (
                 <>
+                  {accounts.failed && <Loading failed what="accounts" retry={accounts.reload} />}
                   <Field label="Find by code or name" type="search" value={search} onChange={setSearch} />
                   <div className="mt-3">
                     <Table label="Chart of accounts" head={['Code', 'Name', 'Type', 'Normal balance', 'Status', ...(isAdmin ? ['Action'] : [])]}>
@@ -122,7 +123,15 @@ function Import({ entityId, onClose, onDone }: { entityId: string; onClose: () =
 
   return (
     <Panel title="Import accounts" action={checked ? `Import ${checked.count} accounts` : 'Check the file'} onClose={onClose} onSave={async (v) => {
-      const text = checked?.text ?? (await (v.get('file') as File).text())
+      let text = checked?.text
+      if (text === undefined) {
+        try {
+          // refuses other encodings rather than saving damaged names
+          text = new TextDecoder('utf-8', { fatal: true }).decode(await (v.get('file') as File).arrayBuffer())
+        } catch {
+          return 'That file is not UTF-8 text. In Excel, save it as "CSV UTF-8" and choose it again.'
+        }
+      }
       setErrors([])
       const { data, error, response } = await send(text, !checked)
       const problems = (error as { errors?: ImportError[] } | undefined)?.errors

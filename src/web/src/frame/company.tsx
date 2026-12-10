@@ -3,6 +3,7 @@ import type { components } from '@/api/schema'
 import { useSession } from '@/auth/session'
 import { openPeriod } from '@/lib/access'
 import { today } from '@/lib/dates'
+import { Loading } from '@/ui/layout'
 
 type Company = components['schemas']['Entity']
 type Period = components['schemas']['Period']
@@ -17,6 +18,12 @@ type Value = {
 }
 const Context = createContext<Value | null>(null)
 export const useCompany = () => use(Context)!
+
+/** For a screen that needs a company and has none: still loading, failed, or really none. */
+export function NoCompany({ children }: { children: string }) {
+  const { state, reload } = useCompany()
+  return state === 'ready' ? <p>{children}</p> : <Loading failed={state === 'failed'} what="companies" retry={reload} />
+}
 
 /** The company being worked in and its open period, kept the same on every screen. */
 export function CompanyProvider({ userId, children }: { userId: string; children: ReactNode }) {

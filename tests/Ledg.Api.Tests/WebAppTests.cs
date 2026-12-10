@@ -55,6 +55,14 @@ public class WebAppTests
         Assert.Equal("1", await client.GetStringAsync("/assets/a.js"));
     }
 
+    [Fact(DisplayName = "S2-17 the page itself is checked with the server each time, so an update is not hidden by a cache")]
+    public async Task NoStalePage()
+    {
+        using var client = Client("k");
+        foreach (var path in new[] { "/", "/journals", "/index.html" })
+            Assert.True((await client.GetAsync(path)).Headers.CacheControl?.NoCache, path);
+    }
+
     [Fact(DisplayName = "S2-9 pages may load only their own code and talk only to this server and the identity project")]
     public async Task Policy()
     {

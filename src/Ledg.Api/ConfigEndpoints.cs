@@ -42,11 +42,11 @@ public static class ConfigEndpoints
         {
             if (body is { MakerChecker: null, RegisteredAddress: null, Tin: null, VatRegistered: null })
                 return Results.Problem("Send makerChecker, registeredAddress, tin or vatRegistered.", statusCode: 400);
-            // only what is sent changes
+            // only what is sent changes; a blank clears the text
             await using var cmd = Db.Command(c, tx,
                 """
-                UPDATE gl.legal_entity SET maker_checker = coalesce(@m, maker_checker), registered_address = coalesce(@a, registered_address),
-                       tin = coalesce(@t, tin), vat_registered = coalesce(@v, vat_registered) WHERE id = @e
+                UPDATE gl.legal_entity SET maker_checker = coalesce(@m, maker_checker), registered_address = CASE WHEN @a IS NULL THEN registered_address ELSE nullif(btrim(@a), '') END,
+                       tin = CASE WHEN @t IS NULL THEN tin ELSE nullif(btrim(@t), '') END, vat_registered = coalesce(@v, vat_registered) WHERE id = @e
                 """, ("e", entityId));
             void Optional(string name, NpgsqlTypes.NpgsqlDbType type, object? value) => cmd.Parameters.Add(new(name, type) { Value = value ?? DBNull.Value });
             Optional("m", NpgsqlTypes.NpgsqlDbType.Boolean, body.MakerChecker);

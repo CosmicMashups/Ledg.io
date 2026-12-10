@@ -21,7 +21,11 @@ export function CodeDialog() {
       setProblem('')
       setOpen(true)
     }))
-    return () => onCodeNeeded(undefined)
+    // gone while open: answer, or later actions would wait on it for ever
+    return () => {
+      onCodeNeeded(undefined)
+      answer.current?.(false)
+    }
   }, [])
 
   const close = (ok: boolean) => {

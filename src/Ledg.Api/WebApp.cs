@@ -18,8 +18,14 @@ public static class WebApp
             return next(http);
         });
         app.UseDefaultFiles();
-        app.UseStaticFiles();
+        app.UseStaticFiles(Files());
     }
+
+    // the page names the script files of one build, so a cached copy would break after an update
+    private static StaticFileOptions Files() => new()
+    {
+        OnPrepareResponse = file => { if (file.File.Name == "index.html") file.Context.Response.Headers.CacheControl = "no-cache"; },
+    };
 
     public static void MapWebApp(this WebApplication app)
     {
@@ -37,7 +43,7 @@ public static class WebApp
         })).ExcludeFromDescription();
         // an unknown API address is an error, not a page of the app
         app.Map("/api/{**rest}", () => Results.NotFound()).ExcludeFromDescription();
-        app.MapFallbackToFile("index.html");
+        app.MapFallbackToFile("index.html", Files());
     }
 
     private static bool IsSecret(string key)

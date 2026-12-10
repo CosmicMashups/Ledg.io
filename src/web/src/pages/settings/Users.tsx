@@ -30,7 +30,7 @@ export function Users({ selfId }: { selfId: string }) {
       <Button onPress={() => setAdding(true)}>Add user</Button>
       <Split panel={adding && (
         <Panel title="Add user" action="Save user" onClose={() => setAdding(false)} onSave={async (v) => {
-          const subject = String(v.get('subject')).trim()
+          const subject = String(v.get('subject')).trim().toLowerCase()   // as sign-in gives it
           const { error, response } = await api.POST('/api/users', { body: { subject, email: String(v.get('email')).trim() } })
           if (!response.ok) return problemText(error, response.status)
           setAdding(false)
@@ -43,6 +43,7 @@ export function Users({ selfId }: { selfId: string }) {
         </Panel>
       )}>
         <Problem>{problem}</Problem>
+        {users.data && users.failed && <Loading failed what="users" retry={users.reload} />}
         {!users.data ? <Loading failed={users.failed} what="users" retry={users.reload} /> : (
           <Table label="Users" head={['Email', 'User ID', 'Administrator', 'Status', 'Action']}>
             {users.data.map((u) => (

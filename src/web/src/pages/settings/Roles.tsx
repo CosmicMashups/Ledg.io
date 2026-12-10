@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/auth/session'
-import { useCompany } from '@/frame/company'
+import { NoCompany, useCompany } from '@/frame/company'
 import { capital } from '@/lib/accounts'
 import { problemText } from '@/lib/problem'
 import { Problem } from '@/ui/controls'
@@ -18,7 +18,7 @@ export function Roles() {
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState('')
 
-  if (!company) return <p>Add a company first.</p>
+  if (!company) return <NoCompany>Add a company first.</NoCompany>
   if (!users.data || !members.data)
     return <Loading failed={users.failed || members.failed} what="roles" retry={() => { users.reload(); members.reload() }} />
 
@@ -39,8 +39,10 @@ export function Roles() {
     setBusy('')
   }
 
+  const retry = () => { users.reload(); members.reload() }
   return (
     <>
+      {(users.failed || members.failed) && <Loading failed what="roles" retry={retry} />}
       <p className="text-muted mb-3">Roles in {company.legalName}. A viewer reads, a preparer writes drafts, an approver posts. A change is saved at once.</p>
       <Problem>{problem}</Problem>
       <Table label="Roles" head={['User', ...roles.map(capital)]}>

@@ -206,8 +206,8 @@ test('S3-13 company settings save with no TIN or address', async ({ page }) => {
   await page.getByLabel('A second person must post each entry').check()
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Company saved')).toBeVisible()
-  // the database refuses a blank; null leaves what is stored
-  expect(JSON.parse(sent[0].body)).toMatchObject({ registeredAddress: null, tin: null, makerChecker: true })
+  // blank means none: the server clears what was there
+  expect(JSON.parse(sent[0].body)).toMatchObject({ registeredAddress: '', tin: '', makerChecker: true })
 })
 
 test('S3-14 trying again recovers after the companies could not be loaded', async ({ page }) => {
@@ -247,4 +247,128 @@ test('S3-16 on a narrow screen nothing behind the pane can be reached', async ({
   expect(await reachable()).toEqual([])
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.locator('[inert]')).toHaveCount(0)
+})
+
+const twoCompanies = (page: Page) => page.route('**/api/entities', (route) => route.request().method() !== 'GET' ? route.fallback() : route.fulfill({
+  json: [['e1', 'Example Trading Company'], ['e2', 'Second Company']].map(([id, legalName]) => ({ id, legalName, functionalCurrency: 'PHP', makerChecker: false })),
+}))
+
+test('S3-17 switching company closes the open form, so it cannot save into the other one', async ({ page }) => {
+  await stub(page)
+  await twoCompanies(page)
+  await open(page, '/accounts')
+  await page.getByRole('button', { name: 'Import CSV' }).click()
+  await page.getByLabel('CSV file').setInputFiles({ name: 'c.csv', mimeType: 'text/csv', buffer: Buffer.from('code') })
+  await page.getByRole('button', { name: 'Check the file' }).click()
+  await expect(page.getByText('Nothing is saved yet')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Company' }).selectOption('e2')
+  await expect(page.locator('[data-pane]')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Periods' }).click()
+  await page.getByRole('button', { name: 'New fiscal year' }).click()
+  await page.getByRole('combobox', { name: 'Company' }).selectOption('e1')
+  await expect(page.locator('[data-pane]')).toHaveCount(0)
+})
+
+test('S3-18 signing out while the code is being asked does not leave later actions waiting', async ({ page }) => {
+  await stub(page)
+  await page.route('**/api/entities', (route) => route.request().method() === 'GET' ? route.fallback()
+    : route.fulfill({ status: 403, json: { title: 'mfa_required' } }))
+  await open(page, '/settings/company')
+  const create = async () => {
+    await page.getByRole('button', { name: 'New company' }).click()
+    await page.getByLabel('Legal name').fill('Second Company')
+    await page.getByRole('button', { name: 'Create company' }).click()
+    await expect(page.getByRole('dialog', { name: 'Enter your code again' })).toBeVisible()
+  }
+  await create()
+  // as another tab signing out would
+  await page.evaluate(() => {
+    localStorage.removeItem('sb-stub-auth-token')
+    new BroadcastChannel('sb-stub-auth-token').postMessage({ event: 'SIGNED_OUT', session: null })
+  })
+  await page.getByLabel('Email').fill('ana@example.test')
+  await page.getByLabel('Password').fill('right')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByLabel('6-digit code').fill('123456')
+  await page.getByRole('button', { name: 'Verify' }).click()
+  await create()
+})
+
+test('S3-19 a CSV file that is not UTF-8 is refused before anything is sent', async ({ page }) => {
+  const sent = await stub(page)
+  await open(page, '/accounts')
+  await page.getByRole('button', { name: 'Import CSV' }).click()
+  // "Pe\u00f1a" as Excel's plain CSV writes it
+  await page.getByLabel('CSV file').setInputFiles({ name: 'c.csv', mimeType: 'text/csv', buffer: Buffer.from([0x50, 0x65, 0xf1, 0x61]) })
+  await page.getByRole('button', { name: 'Check the file' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'CSV UTF-8' })).toBeVisible()
+  expect(sent).toHaveLength(0)
+})
+
+test('S3-20 companies that could not be loaded are not reported as no company', async ({ page }) => {
+  await stub(page)
+  await page.route('**/api/entities', (route) => route.abort())
+  await open(page, '/accounts')
+  for (const name of ['Accounts', 'Periods', 'Settings']) {
+    await page.getByRole('link', { name }).click()
+    await expect(page.getByRole('main').getByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(page.getByRole('main')).not.toContainText(/Add a company|No company yet/)
+  }
+  await page.getByRole('link', { name: 'Roles' }).click()
+  await expect(page.getByRole('main').getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText('Add a company')
+})
+
+test('S3-21 another login taking over the browser replaces the one shown', async ({ page }) => {
+  await stub(page)
+  await open(page, '/accounts')
+  await expect(page.getByText('ana@example.test')).toBeVisible()
+  await page.evaluate(() => {
+    const session = JSON.parse(localStorage.getItem('sb-stub-auth-token')!)
+    session.user = { ...session.user, id: 'u2', email: 'ben@example.test' }
+    localStorage.setItem('sb-stub-auth-token', JSON.stringify(session))
+    new BroadcastChannel('sb-stub-auth-token').postMessage({ event: 'SIGNED_IN', session })
+  })
+  await expect(page.getByText('ben@example.test')).toBeVisible()
+})
+
+test('S3-22 a user ID is saved in lower case, as the sign-in gives it', async ({ page }) => {
+  const sent = await stub(page)
+  await open(page, '/settings/users')
+  await page.getByRole('button', { name: 'Add user' }).click()
+  await page.getByLabel('User ID').fill('71804D4B-9D6B-414A-BEF5-8E1A5ACF0690')
+  await page.getByLabel('Email').fill('cy@example.test')
+  await page.getByRole('button', { name: 'Save user' }).click()
+  await expect(page.getByText('User added')).toBeVisible()
+  expect(JSON.parse(sent[0].body).subject).toBe('71804d4b-9d6b-414a-bef5-8e1a5acf0690')
+})
+
+test('S3-23 the pane stays open while it is saving, so a refusal is seen', async ({ page }) => {
+  await stub(page)
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => { answer = resolve })
+  await page.route('**/api/entities/e1/accounts', async (route) => {
+    if (route.request().method() === 'GET') return route.fallback()
+    await held
+    return route.fulfill({ status: 409, json: { detail: 'The change conflicts with existing data or rules.' } })
+  })
+  await open(page, '/accounts')
+  await page.getByRole('button', { name: 'New account' }).click()
+  await page.getByLabel('Code', { exact: true }).fill('1000')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Again')
+  await page.getByRole('button', { name: 'Add account' }).click()
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  answer()
+  await expect(page.getByRole('alert').filter({ hasText: 'conflicts' })).toBeVisible()
+})
+
+test('S3-24 a list that fails to refresh stays on screen, with a way to try again', async ({ page }) => {
+  await stub(page)
+  let reads = 0
+  await page.route('**/api/entities/e1/members', (route) => ++reads > 1 ? route.abort() : route.fallback())
+  await open(page, '/settings/roles')
+  await page.getByRole('checkbox', { name: 'Approver: ben@example.test' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'could not be loaded' })).toBeVisible()
+  await expect(page.getByRole('table', { name: 'Roles' }).or(page.getByRole('region', { name: 'Roles' })).first()).toBeVisible()
 })

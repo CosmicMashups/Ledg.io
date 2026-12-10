@@ -48,7 +48,15 @@ export function SessionProvider({ supabase, api, children }: { supabase: Supabas
   useEffect(() => {
     void refresh()
     // signed out in another tab, or the session could not be renewed
-    const { data } = supabase.auth.onAuthStateChange((event) => event === 'SIGNED_OUT' && setSession({ at: 'signedOut' }))
+    // or another login took the browser over: tabs share one token, so read again who this is
+    let who: string | undefined
+    const { data } = supabase.auth.onAuthStateChange((event, auth) => {
+      const now = auth?.user.id
+      // not from inside the callback: supabase-js holds its lock while calling it
+      if (who && now && now !== who) setTimeout(refresh)
+      who = now
+      if (event === 'SIGNED_OUT') setSession({ at: 'signedOut' })
+    })
     return () => data.subscription.unsubscribe()
   }, [supabase, refresh])
 
