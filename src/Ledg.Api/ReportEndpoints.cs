@@ -217,7 +217,7 @@ public static class ReportEndpoints
     private static int MaxRows(HttpContext http)
         => http.RequestServices.GetRequiredService<IConfiguration>().GetValue("LEDG_EXPORT_MAX_ROWS", DefaultExportRows);
 
-    private static (int Page, int Size, long Offset)? Paging(int? page, int? size)
+    internal static (int Page, int Size, long Offset)? Paging(int? page, int? size)
     {
         var (p, s) = (page ?? 1, size ?? 100);
         return p < 1 || s < 1 || s > MaxPageSize ? null : (p, s, (p - 1L) * s);
