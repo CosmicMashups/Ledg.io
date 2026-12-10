@@ -4,7 +4,7 @@ using Npgsql;
 
 namespace Ledg.Api.Auth;
 
-public enum LedgerAction { Read, DiscardDraft, Post, Reverse, ClosePeriod }
+public enum LedgerAction { Read, DiscardDraft, Post, Reverse, ClosePeriod, ReopenPeriod }
 
 public sealed record LedgUser(Guid Id, bool IsAdmin, IReadOnlyDictionary<Guid, IReadOnlySet<string>> Roles);
 
@@ -18,9 +18,10 @@ public static class Permissions
         [LedgerAction.Post] = new[] { "approver" },
         [LedgerAction.Reverse] = new[] { "approver" },
         [LedgerAction.ClosePeriod] = new[] { "approver" },
+        [LedgerAction.ReopenPeriod] = new[] { "approver" },
     };
 
-    public static bool RequiresMfa(LedgerAction a) => a is LedgerAction.Post or LedgerAction.Reverse or LedgerAction.ClosePeriod;
+    public static bool RequiresMfa(LedgerAction a) => a is LedgerAction.Post or LedgerAction.Reverse or LedgerAction.ClosePeriod or LedgerAction.ReopenPeriod;
 
     public static bool Can(LedgUser user, Guid legalEntity, LedgerAction action)
         => user.Roles.TryGetValue(legalEntity, out var roles) && Allowed[action].Any(roles.Contains);
@@ -45,6 +46,11 @@ public static class Permissions
         }
         return false;
     }
+
+    /// <summary>Recent-MFA check using the configured window (default 12 hours).</summary>
+    public static bool HasRecentMfa(HttpContext http)
+        => HasRecentMfa(http.User, DateTimeOffset.UtcNow,
+            TimeSpan.FromHours(http.RequestServices.GetRequiredService<IConfiguration>().GetValue("LEDG_MFA_MAX_AGE_HOURS", 12.0)));
 
     /// <summary>Looks the caller up in Ledg's own tables on every request, so disabling a user takes effect at once.</summary>
     public static async Task<LedgUser?> FindAsync(NpgsqlDataSource db, ClaimsPrincipal principal, CancellationToken ct)

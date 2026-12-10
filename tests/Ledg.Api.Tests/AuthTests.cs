@@ -25,7 +25,7 @@ public class ApiCollection : ICollectionFixture<PgFixture> { }
 [Collection("api")]
 public class AuthTests
 {
-    private const string Issuer = "https://test.invalid/auth/v1";
+    internal const string Issuer = "https://test.invalid/auth/v1";
     private static readonly ECDsa Key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     private readonly PgFixture _pg;
     public AuthTests(PgFixture pg) => _pg = pg;
@@ -41,7 +41,7 @@ public class AuthTests
         }
     }
 
-    private WebApplicationFactory<Program> App() => new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+    internal WebApplicationFactory<Program> App() => new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
     {
         b.UseSetting("LEDG_DB_CONNECTION", _pg.AppConn);
         b.UseSetting("LEDG_AUTH_ISSUER", Issuer);
@@ -49,7 +49,7 @@ public class AuthTests
             o.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>("https://test.invalid/keys", new TokenAuthentication.KeySetRetriever(), new Jwks())));
     });
 
-    private static string Token(string sub, bool mfa = true, string issuer = Issuer, string audience = "authenticated",
+    internal static string Token(string sub, bool mfa = true, string issuer = Issuer, string audience = "authenticated",
         int expiresInMinutes = 30, TimeSpan? mfaAge = null, SigningCredentials? signing = null)
     {
         var at = DateTimeOffset.UtcNow.Subtract(mfaAge ?? TimeSpan.Zero).ToUnixTimeSeconds();
@@ -165,12 +165,12 @@ public class AuthTests
         Assert.Equal(HttpStatusCode.OK, await Send(app, HttpMethod.Post, $"{root}/periods/{x.Period}/close", Token(approver)));
     }
 
-    [SkippableFact(DisplayName = "A5 the app role can read but not change users and roles")]
+    [SkippableFact(DisplayName = "A5 the app role cannot make administrators or delete users")]
     public async Task IdentityTablesReadOnly()
     {
         Need();
         await using var c = await _pg.App();
-        foreach (var sql in new[] { "INSERT INTO iam.app_user(issuer, subject) VALUES ('i','s')", "UPDATE iam.app_user SET is_admin=true", "DELETE FROM iam.membership" })
+        foreach (var sql in new[] { "INSERT INTO iam.app_user(issuer, subject, is_admin) VALUES ('i','s',true)", "UPDATE iam.app_user SET is_admin=true", "DELETE FROM iam.app_user" })
             Assert.Equal("42501", (await Assert.ThrowsAsync<PostgresException>(() => _pg.Exec(c, sql))).SqlState);
     }
 }

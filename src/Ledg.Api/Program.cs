@@ -55,6 +55,7 @@ app.MapGet("/health/ready", async (IServiceProvider sp, CancellationToken ct) =>
 });
 
 app.MapLedger();
+app.MapConfiguration();
 
 app.Run();
 
