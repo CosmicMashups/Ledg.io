@@ -55,5 +55,6 @@ Tests: `src/web/src/**/*.test.ts` (`npm test`), `src/web/e2e/stage2.spec.ts` (`n
 | S2-15 | Sign-in and frame at 1440, 1280, 768 and 375, light and dark | no serious automated findings; no sideways scroll |
 | S2-16 | The frame works by keyboard | skip link; current page marked; focus moves to the new screen |
 
-Not yet checked: sign-in and authenticator setup against the real identity project; a screen reader.
+Checked by the owner on 2026-12-10 against the real identity project: sign-in, authenticator setup and reaching the app.
+Not yet checked: a screen reader.
 The dialog that asks for a code again before a protected action comes with the first such action (stage 3).
