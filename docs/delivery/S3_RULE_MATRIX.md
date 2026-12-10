@@ -41,5 +41,18 @@ Added by the re-check before S4 (migration 0012):
 | Posting and configuration changes run together safely | 30 posts, 30 changes | locks, audit chain | C16 |
 | Posting and adding a child account cannot pass each other | concurrent transactions | row locks in both triggers | C17 |
 
+Atomicity and retries (migration 0013). Every write is one transaction through `Db.Write`; isolation is READ COMMITTED with explicit row locks.
+
+| Rule | Ways it could be broken | Enforced in | Test |
+|---|---|---|---|
+| A keyed request takes effect once and a repeat gets the first answer | lost response, concurrent duplicates | `iam.idempotency_key`, same transaction | R1, R2 |
+| A key cannot stand for two different requests | reuse | request hash (422) | R3 |
+| A refused request leaves nothing behind, including its key | rule or data error | rollback on any status of 400 or above | R4 |
+| Creating an entity and reopening a period require a key | client retry without one | API (400) | R5 |
+| A late retry does not repeat a reopen or a reversal | period closed again meanwhile | stored answer | R6 |
+| One reversal per journal | concurrent requests without keys | unique index | R7 |
+
+Without a key: post, close and role grants repeat harmlessly; account, user and fiscal-year creation are refused by unique rules; a repeated discard or role removal returns 404. Stored keys are not yet purged.
+
 ## Deferred (recorded, not forgotten)
 Control accounts (FR-GL-005/006: a restriction based on caller-set fields would be bypassable until subledgers exist), account effective dates and dimensions, COA templates, soft close, close checklist, year-end close, branches, tax identifiers (need protection design first), configurable number series.

@@ -25,6 +25,7 @@ public class ConfigTests
     {
         using var client = app.CreateClient();
         var request = new HttpRequestMessage(method, url);
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
         request.Headers.Add("Authorization", "Bearer " + token);
         if (json is not null) request.Content = JsonContent.Create(json);
         if (csv is not null) request.Content = new StringContent(csv, Encoding.UTF8, "text/csv");

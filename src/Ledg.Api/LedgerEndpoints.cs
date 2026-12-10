@@ -50,7 +50,7 @@ public static class LedgerEndpoints
         if (Permissions.RequiresMfa(action) && !Permissions.HasRecentMfa(http))
             return Results.Problem("Sign in again with your second factor.", statusCode: 403, title: "mfa_required");
 
-        return await Db.Write(db, user.Id, async (conn, tx) =>
+        return await Db.Write(http, user.Id, async (conn, tx) =>
         {
             await using (var owns = Db.Command(conn, tx, $"SELECT 1 FROM gl.{table} WHERE id = @id AND legal_entity_id = @e", ("id", id), ("e", entityId)))
                 if (await owns.ExecuteScalarAsync(ct) is null) return Results.NotFound();
@@ -58,6 +58,6 @@ public static class LedgerEndpoints
             if (argument is not null) cmd.Parameters.AddWithValue("arg", argument);
             var result = await cmd.ExecuteScalarAsync(ct);
             return Results.Ok(new { result = result is DBNull ? null : result });
-        }, ct);
+        }, requireKey: action == LedgerAction.ReopenPeriod);
     }
 }

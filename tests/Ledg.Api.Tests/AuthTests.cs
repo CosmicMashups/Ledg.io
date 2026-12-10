@@ -78,6 +78,7 @@ public class AuthTests
     {
         using var client = app.CreateClient();
         var request = new HttpRequestMessage(method, url);
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
         if (token is not null) request.Headers.Add("Authorization", "Bearer " + token);
         return (await client.SendAsync(request)).StatusCode;
     }

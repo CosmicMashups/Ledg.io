@@ -33,7 +33,7 @@ public static class ConfigEndpoints
             await using var cmd = Db.Command(c, tx, "SELECT gl.create_entity(@n, @c, @t, @r)",
                 ("n", body.LegalName ?? ""), ("c", body.FunctionalCurrency ?? ""), ("t", body.TradeName), ("r", body.RegistrationNo));
             return Results.Ok(new { id = (Guid)(await cmd.ExecuteScalarAsync(ct))! });
-        }));
+        }, requireKey: true));
 
         var entity = api.MapGroup("/entities/{entityId:guid}");
 
@@ -71,7 +71,7 @@ public static class ConfigEndpoints
             if (errors.Count > 0) return Results.Json(new { errors }, statusCode: 400);
 
             // a preview runs the same inserts and rolls them back, so database rules are checked too
-            return await Db.Write(Source(http), admin.Id, async (c, tx) =>
+            return await Db.Write(http, admin.Id, async (c, tx) =>
             {
                 foreach (var row in rows)
                 {
@@ -84,7 +84,7 @@ public static class ConfigEndpoints
                     await Insert(c, tx, entityId, row.Code, row.Name, row.Type, row.Contra, parent, null, ct);
                 }
                 return Results.Ok(new { accounts = rows.Count, preview = dryRun == true });
-            }, ct, commit: dryRun != true);
+            }, commit: dryRun != true);
         });
 
         entity.MapGet("/periods", (Guid entityId, HttpContext http, CancellationToken ct) => Reader(http, entityId, ct,
@@ -117,11 +117,11 @@ public static class ConfigEndpoints
             if (await AdminUser(http, ct) is not { } admin) return Results.StatusCode(403);
             if (body.Disabled is null) return Results.Problem("disabled is required.", statusCode: 400);
             if (admin.Id == userId) return Results.Problem("You cannot disable your own account.", statusCode: 409);
-            return await Db.Write(Source(http), admin.Id, async (c, tx) =>
+            return await Db.Write(http, admin.Id, async (c, tx) =>
             {
                 await using var cmd = Db.Command(c, tx, "UPDATE iam.app_user SET is_disabled = @d WHERE id = @u", ("d", body.Disabled.Value), ("u", userId));
                 return await cmd.ExecuteNonQueryAsync(ct) == 0 ? Results.NotFound() : Results.Ok();
-            }, ct);
+            });
         });
 
         entity.MapGet("/members", async (Guid entityId, HttpContext http, CancellationToken ct) => await AdminUser(http, ct) is null
@@ -157,8 +157,8 @@ public static class ConfigEndpoints
         return user is { IsAdmin: true } && Permissions.HasRecentMfa(http) ? user : null;
     }
 
-    private static async Task<IResult> Admin(HttpContext http, CancellationToken ct, Func<NpgsqlConnection, NpgsqlTransaction, Task<IResult>> work)
-        => await AdminUser(http, ct) is { } admin ? await Db.Write(Source(http), admin.Id, work, ct) : Results.StatusCode(403);
+    private static async Task<IResult> Admin(HttpContext http, CancellationToken ct, Func<NpgsqlConnection, NpgsqlTransaction, Task<IResult>> work, bool requireKey = false)
+        => await AdminUser(http, ct) is { } admin ? await Db.Write(http, admin.Id, work, requireKey: requireKey) : Results.StatusCode(403);
 
     private static async Task<IResult> Reader(HttpContext http, Guid entityId, CancellationToken ct, string sql)
     {

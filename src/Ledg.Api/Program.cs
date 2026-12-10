@@ -39,6 +39,7 @@ if (string.IsNullOrWhiteSpace(app.Configuration["LEDG_AUTH_ISSUER"]))
     app.Logger.LogWarning("LEDG_AUTH_ISSUER is not set: every request that needs sign-in will be rejected.");
 app.UseAuthentication();
 app.UseAuthorization();
+app.Use(next => http => RequestKey.Capture(http, next));
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
 app.MapGet("/health/ready", async (IServiceProvider sp, CancellationToken ct) =>
