@@ -51,7 +51,10 @@ public static class JournalEndpoints
             var journal = rows[0];
             journal["lines"] = await Db.Query(db,
                 """
-                SELECT line_no AS "lineNo", account_id AS "accountId", txn_currency AS currency, txn_debit AS "txnDebit", txn_credit AS "txnCredit",
+                SELECT line_no AS "lineNo", account_id AS "accountId", txn_currency AS currency, 
+                       -- the names a save takes; a rounding line is saved with its functional amount
+                       CASE WHEN is_rounding THEN func_debit ELSE txn_debit END AS debit,
+                       CASE WHEN is_rounding THEN func_credit ELSE txn_credit END AS credit,
                        rate, func_debit AS "funcDebit", func_credit AS "funcCredit", is_rounding AS "isRounding"
                   FROM gl.journal_line WHERE journal_id = @id ORDER BY line_no
                 """, ct, ("id", id));

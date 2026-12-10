@@ -111,7 +111,7 @@ public partial class PostingTests
         var read = (await w.Get(id)).Body;
         Assert.Equal(2, read.GetProperty("version").GetInt32());
         Assert.Equal("fixed", read.GetProperty("description").GetString());
-        Assert.Equal(90m, read.GetProperty("lines")[0].GetProperty("txnDebit").GetDecimal());
+        Assert.Equal(90m, read.GetProperty("lines")[0].GetProperty("debit").GetDecimal());
         Assert.Equal(HttpStatusCode.OK, (await w.Post(id)).Status);
         Assert.Equal("posted", (await w.Get(id)).Body.GetProperty("status").GetString());
         Assert.Equal(3, await Sql<long>("SELECT count(*) FROM gl.audit_event WHERE journal_id=@j AND actor IS NOT NULL AND action IN ('create_draft','edit_draft','post')", ("j", id)));
