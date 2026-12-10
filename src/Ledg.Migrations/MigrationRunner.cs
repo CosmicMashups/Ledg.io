@@ -14,7 +14,7 @@ public static class MigrationRunner
 {
     private const long LockKey = 7_203_145_001;
 
-    public static async Task<IReadOnlyList<string>> ApplyAsync(string connectionString, CancellationToken ct = default)
+    public static async Task<IReadOnlyList<string>> ApplyAsync(string connectionString, CancellationToken ct = default, string? upTo = null)
     {
         var applied = new List<string>();
         await using var conn = new NpgsqlConnection(connectionString);
@@ -37,6 +37,7 @@ public static class MigrationRunner
             foreach (var name in names)
             {
                 var version = Path.GetFileNameWithoutExtension(name);
+                if (upTo is not null && string.CompareOrdinal(version, upTo) > 0) break;   // upgrade tests stop at an older schema
                 string sql;
                 await using (var s = asm.GetManifestResourceStream(name)!)
                 using (var rd = new StreamReader(s, Encoding.UTF8)) sql = (await rd.ReadToEndAsync(ct)).ReplaceLineEndings("\n"); // same checksum on every OS
