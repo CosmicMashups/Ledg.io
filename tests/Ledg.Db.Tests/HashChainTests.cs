@@ -85,7 +85,6 @@ public class HashChainTests
         var x = await Seeded("1c.4", 8);
         await AsOwnerWithoutTriggers(@"
             DELETE FROM gl.journal_line WHERE journal_id=(SELECT id FROM gl.journal WHERE ledger_id=@l AND chain_seq=4);
-            DELETE FROM gl.audit_event WHERE journal_id=(SELECT id FROM gl.journal WHERE ledger_id=@l AND chain_seq=4);
             DELETE FROM gl.journal WHERE ledger_id=@l AND chain_seq=4", ("l", x.Ledger));
         Assert.StartsWith("GAP before chain_seq 5", await Verify(x));
     }
@@ -98,7 +97,6 @@ public class HashChainTests
         var (seq, hash) = await Digest(x);                      // exported outside the database at period close
         await AsOwnerWithoutTriggers(@"
             DELETE FROM gl.journal_line WHERE journal_id IN (SELECT id FROM gl.journal WHERE ledger_id=@l AND chain_seq > 10);
-            DELETE FROM gl.audit_event WHERE journal_id IN (SELECT id FROM gl.journal WHERE ledger_id=@l AND chain_seq > 10);
             DELETE FROM gl.journal WHERE ledger_id=@l AND chain_seq > 10;
             UPDATE gl.ledger_chain SET head_seq=10, head_hash=(SELECT row_hash FROM gl.journal WHERE ledger_id=@l AND chain_seq=10) WHERE ledger_id=@l", ("l", x.Ledger));
         Assert.Equal("OK", await Verify(x));                    // internal consistency alone cannot see it
