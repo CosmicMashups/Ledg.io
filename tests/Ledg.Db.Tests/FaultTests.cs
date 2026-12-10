@@ -63,7 +63,7 @@ public class FaultTests
                 {
                     await using var o = await _pg.Owner();
                     await _pg.Exec(o, @"SELECT pg_terminate_backend(pid) FROM pg_stat_activity
-                                        WHERE usename='ledg_app' AND pid<>pg_backend_pid() AND random() < 0.3");
+                                        WHERE usename='ledg_app' AND datname=current_database() AND pid<>pg_backend_pid() AND random() < 0.3");
                 } catch { }
                 await Task.Delay(rnd.Next(5, 25));
             }
