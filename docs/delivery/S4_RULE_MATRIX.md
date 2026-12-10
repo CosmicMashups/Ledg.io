@@ -15,7 +15,7 @@ Migration 0014, `JournalEndpoints.cs`, `LedgerEndpoints.cs`. Tests: `tests/Ledg.
 | `POST /periods/{id}/close` | approver | yes | repeat is harmless; returns the digest |
 | `POST /periods/{id}/reopen` | approver | yes | `Idempotency-Key` required |
 | `GET /verify` | any member or administrator | no | read only |
-| `PUT /settings` (`makerChecker`) | administrator | yes | repeat is harmless |
+| `PUT /settings` (`makerChecker`; S5 adds `registeredAddress`, `tin`, `vatRegistered`) | administrator | yes | repeat is harmless |
 
 ## Rule matrix
 | Rule | Enforced in | Test |

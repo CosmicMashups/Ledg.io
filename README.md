@@ -9,4 +9,6 @@ From-scratch ASP.NET Core API over PostgreSQL, one container. A background worke
 - Journals (draft, preflight, post, reverse, correct), period close and verification: see [`docs/delivery/S4_RULE_MATRIX.md`](docs/delivery/S4_RULE_MATRIX.md).
 - Tests need a PostgreSQL superuser connection: `LEDG_TEST_PG="Host=localhost;Port=5432;Username=postgres;Password=...;Database=postgres" dotnet test` (use `max_connections=400`).
 
+- Reports and printable books, and the entity details they need (`PUT /settings`): see [`docs/delivery/S5_RULE_MATRIX.md`](docs/delivery/S5_RULE_MATRIX.md). PDF output needs `fonts-dejavu-core` on Linux (the image has it).
+
 `ledg-poc/` holds the throw-away proof-of-concept spike and its results; it is not part of the product build.
