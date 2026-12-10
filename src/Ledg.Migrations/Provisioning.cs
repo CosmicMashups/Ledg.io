@@ -11,7 +11,7 @@ public static class Provisioning
         await conn.OpenAsync(ct);
         await using var cmd = new NpgsqlCommand(
             @"INSERT INTO iam.app_user(issuer, subject, email, is_admin) VALUES (@i, @s, @e, true)
-              ON CONFLICT (issuer, subject) DO UPDATE SET is_admin = true, email = coalesce(EXCLUDED.email, iam.app_user.email)
+              ON CONFLICT (issuer, subject) DO UPDATE SET is_admin = true, is_disabled = false, email = coalesce(EXCLUDED.email, iam.app_user.email)
               RETURNING id", conn);
         cmd.Parameters.AddWithValue("i", issuer);
         cmd.Parameters.AddWithValue("s", subject);

@@ -19,16 +19,19 @@ public static class AccountImport
         var errors = new List<ImportError>();
         using var parser = new TextFieldParser(new StringReader(csv)) { TextFieldType = FieldType.Delimited, HasFieldsEnclosedInQuotes = true, TrimWhiteSpace = true };
         parser.SetDelimiters(",");
-        var line = 0;
+        var headerRead = false;
+        var lastLine = csv.TrimEnd('\r', '\n').Split('\n').Length;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         while (!parser.EndOfData)
         {
-            line++;
             string[] f;
             try { f = parser.ReadFields()!; }
-            catch (MalformedLineException) { errors.Add(new(line, "Badly quoted line.")); continue; }
-            if (line == 1)
+            catch (MalformedLineException e) { errors.Add(new((int)e.LineNumber, "Badly quoted line.")); continue; }
+            // the parser skips blank lines, so take the physical line from it rather than counting rows
+            var line = parser.LineNumber > 0 ? (int)parser.LineNumber - 1 : lastLine;
+            if (!headerRead)
             {
+                headerRead = true;
                 if (!f.Select(x => x.ToLowerInvariant()).SequenceEqual(Header)) { errors.Add(new(1, "Header must be " + string.Join(",", Header))); break; }
                 continue;
             }

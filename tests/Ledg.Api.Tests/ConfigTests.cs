@@ -138,8 +138,8 @@ public class ConfigTests
         Assert.Equal(HttpStatusCode.Conflict, await Create(new { code = "B", name = "B", accountType = "bogus" }));
         Assert.Equal(HttpStatusCode.Conflict, await Create(new { code = "B", name = "B", accountType = "revenue", parentId = parent }));
         Assert.Equal(HttpStatusCode.Conflict, await Create(new { code = "B", name = "B", accountType = "asset", parentId = foreign }));
-        Assert.Equal(HttpStatusCode.Conflict, (await Send(app, HttpMethod.Put, $"{url}/{parent}", admin, new { name = "A", isActive = true, parentId = child })).Status);
-        Assert.Equal(HttpStatusCode.NotFound, (await Send(app, HttpMethod.Put, $"{url}/{foreign}", admin, new { name = "x", isActive = true })).Status);
+        Assert.Equal(HttpStatusCode.Conflict, (await Send(app, HttpMethod.Put, $"{url}/{parent}", admin, new { name = "A", isActive = true, parentId = child, description = (string?)null })).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(app, HttpMethod.Put, $"{url}/{foreign}", admin, new { name = "x", isActive = true, parentId = (Guid?)null, description = (string?)null })).Status);
     }
 
     [SkippableFact(DisplayName = "C4 used accounts keep their identity; posting only to active leaf accounts")]
@@ -251,7 +251,7 @@ public class ConfigTests
         var (admin, adminId) = await Admin();
         var entity = await Entity(app, admin);
         var account = await Account(app, admin, entity, "1000", "asset");
-        await Send(app, HttpMethod.Put, $"/api/entities/{entity}/accounts/{account}", admin, new { name = "Renamed", isActive = false });
+        await Send(app, HttpMethod.Put, $"/api/entities/{entity}/accounts/{account}", admin, new { name = "Renamed", isActive = false, parentId = (Guid?)null, description = (string?)null });
         var userId = (await Send(app, HttpMethod.Post, "/api/users", admin, new { subject = "u-" + Guid.NewGuid() })).Body.GetProperty("id").GetGuid();
         await Send(app, HttpMethod.Put, $"/api/entities/{entity}/members/{userId}/viewer", admin);
         await Send(app, HttpMethod.Delete, $"/api/entities/{entity}/members/{userId}/viewer", admin);

@@ -27,5 +27,19 @@ Scope: legal entity with leading ledger; chart of accounts with CSV import; fisc
 | The application cannot make administrators | insert or update of `is_admin` | column grants | A5 |
 | A new entity is usable end to end | | | C1 |
 
+Added by the re-check before S4 (migration 0012):
+
+| Rule | Ways it could be broken | Enforced in | Test |
+|---|---|---|---|
+| An update never reads a missing `parentId` or `description` as "clear it" | partial PUT body | API (400) | C9 |
+| An active account never sits under an inactive one | deactivate, reactivate, create, re-parent | account trigger | C10 |
+| Fiscal years form one unbroken calendar | skipped year, shifted start | deferred period trigger | C11 |
+| Import errors name the physical line | blank lines | parser | C12 |
+| The administrator can review role grants | | `GET /entities/{id}/members` | C13 |
+| `create-admin` leaves the administrator usable | disabled account | upsert | C14 |
+| A date out of range is a 400 | extreme year | API | C15 |
+| Posting and configuration changes run together safely | 30 posts, 30 changes | locks, audit chain | C16 |
+| Posting and adding a child account cannot pass each other | concurrent transactions | row locks in both triggers | C17 |
+
 ## Deferred (recorded, not forgotten)
 Control accounts (FR-GL-005/006: a restriction based on caller-set fields would be bypassable until subledgers exist), account effective dates and dimensions, COA templates, soft close, close checklist, year-end close, branches, tax identifiers (need protection design first), configurable number series.

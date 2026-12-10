@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Ledg.Api.Auth;
 using Npgsql;
 
@@ -5,7 +6,8 @@ namespace Ledg.Api;
 
 public sealed record NewEntity(string LegalName, string FunctionalCurrency, string? TradeName, string? RegistrationNo);
 public sealed record NewAccount(string Code, string Name, string AccountType, bool IsContra, Guid? ParentId, string? Description);
-public sealed record AccountChange(string Name, bool? IsActive, Guid? ParentId, string? Description);
+// parentId and description must be sent (null clears them): a missing field must not detach or erase
+public sealed record AccountChange(string Name, bool? IsActive, [property: JsonRequired] Guid? ParentId, [property: JsonRequired] string? Description);
 public sealed record NewFiscalYear(int? FiscalYear, DateOnly? StartDate);
 public sealed record NewUser(string Subject, string? Email);
 public sealed record DisabledChange(bool? Disabled);
@@ -91,6 +93,7 @@ public static class ConfigEndpoints
         entity.MapPost("/fiscal-years", (Guid entityId, NewFiscalYear body, HttpContext http, CancellationToken ct) => Admin(http, ct, async (c, tx) =>
         {
             if (body.FiscalYear is null || body.StartDate is null) return Results.Problem("fiscalYear and startDate are required.", statusCode: 400);
+            if (body.StartDate.Value.Year is < 1900 or > 2999) return Results.Problem("startDate is out of range.", statusCode: 400);
             await using var cmd = Db.Command(c, tx, "SELECT gl.create_fiscal_year(@e, @y, @s)", ("e", entityId), ("y", body.FiscalYear.Value), ("s", body.StartDate.Value));
             await cmd.ExecuteNonQueryAsync(ct);
             return Results.Ok();
@@ -120,6 +123,12 @@ public static class ConfigEndpoints
                 return await cmd.ExecuteNonQueryAsync(ct) == 0 ? Results.NotFound() : Results.Ok();
             }, ct);
         });
+
+        entity.MapGet("/members", async (Guid entityId, HttpContext http, CancellationToken ct) => await AdminUser(http, ct) is null
+            ? Results.StatusCode(403)
+            : Results.Ok(await Db.Query(Source(http),
+                "SELECT m.user_id AS \"userId\", u.email, m.role FROM iam.membership m JOIN iam.app_user u ON u.id = m.user_id WHERE m.legal_entity_id = @e ORDER BY u.email, m.role",
+                ct, ("e", entityId))));
 
         entity.MapPut("/members/{userId:guid}/{role}", (Guid entityId, Guid userId, string role, HttpContext http, CancellationToken ct) => Admin(http, ct, async (c, tx) =>
         {
