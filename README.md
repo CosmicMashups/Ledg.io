@@ -10,5 +10,6 @@ From-scratch ASP.NET Core API over PostgreSQL, one container. A background worke
 - Tests need a PostgreSQL superuser connection: `LEDG_TEST_PG="Host=localhost;Port=5432;Username=postgres;Password=...;Database=postgres" dotnet test` (use `max_connections=400`).
 
 - Reports and printable books, and the entity details they need (`PUT /settings`): see [`docs/delivery/S5_RULE_MATRIX.md`](docs/delivery/S5_RULE_MATRIX.md). PDF output needs `fonts-dejavu-core` on Linux (the image has it).
+- Documents on journals: `LEDG_STORAGE_URL` (`https://<project-ref>.supabase.co`), `LEDG_STORAGE_SERVICE_KEY` (server only), optional `LEDG_STORAGE_BUCKET` (default `ledg-documents`, private) and `LEDG_MAX_DOCUMENT_BYTES`. Without the first two, document calls answer 503. See [`docs/delivery/S6_RULE_MATRIX.md`](docs/delivery/S6_RULE_MATRIX.md).
 
 `ledg-poc/` holds the throw-away proof-of-concept spike and its results; it is not part of the product build.
