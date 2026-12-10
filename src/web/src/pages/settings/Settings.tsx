@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { Navigate, NavLink, useParams } from 'react-router'
+import { useEnterOnChange } from '@/ui/motion'
 import { useTitle } from '../pages'
 import { Companies } from './Companies'
 import { Roles } from './Roles'
@@ -9,6 +11,8 @@ const tabs = [['company', 'Company'], ['users', 'Users'], ['roles', 'Roles']]
 export function Settings({ selfId }: { selfId: string }) {
   const { tab } = useParams()
   useTitle('Settings')
+  const content = useRef<HTMLDivElement>(null)
+  useEnterOnChange(content, tab, { x: 12 })
   if (!tabs.some(([id]) => id === tab)) return <Navigate to="/settings/company" replace />
   return (
     <>
@@ -21,7 +25,7 @@ export function Settings({ selfId }: { selfId: string }) {
           </NavLink>
         ))}
       </nav>
-      <div className="mt-4">
+      <div ref={content} className="mt-4">
         {tab === 'company' && <Companies />}
         {tab === 'users' && <Users selfId={selfId} />}
         {tab === 'roles' && <Roles />}

@@ -159,13 +159,42 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.evaluate((to) => { history.pushState(null, '', to); dispatchEvent(new PopStateEvent('popstate')) }, path)
         await expect(page.getByRole('table').first()).toBeVisible()
         if (add) await page.getByRole('button', { name: add }).first().click()
+        await expect(page.locator('[data-pane][style*="opacity"]')).toHaveCount(0)
         const found = (await new AxeBuilder({ page }).exclude('[data-live-announcer]').analyze())
           .violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
         expect(found.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`), `${name} ${width}`).toEqual([])
         expect(await page.evaluate(() => document.documentElement.scrollWidth), `${name} ${width}`).toBeLessThanOrEqual(width)
         await page.screenshot({ path: `test-results/shots/${name}-${scheme}-${width}.png` })
         if (add) await page.getByRole('button', { name: 'Cancel' }).click()
+        await expect(page.locator('[data-pane]')).toHaveCount(0)
       }
     }
+  })
+}
+
+// Records every transform the app writes, to see what moved.
+const watch = (page: Page) => page.addInitScript(() => {
+  const moved = new Set<string>()
+  Object.assign(window, { moved })
+  new MutationObserver((all) => all.forEach((m) => {
+    const el = m.target as HTMLElement
+    if (/translate|scale\(0/.test(el.getAttribute?.('style') ?? '')) moved.add(el.tagName)
+  })).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] })
+})
+const moved = (page: Page) => page.evaluate(() => [...(window as unknown as { moved: Set<string> }).moved])
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`S3-12 the panel opens and closes ${motion === 'reduce' ? 'without movement when less motion is asked for' : 'with movement and settles cleanly'}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion })
+    await watch(page)
+    await stub(page)
+    await open(page, '/accounts')
+    await page.getByRole('button', { name: 'New account' }).click()
+    const panel = page.getByRole('complementary', { name: 'New account' })
+    await expect(panel).not.toHaveAttribute('style', /transform|opacity/)
+    if (motion === 'reduce') expect(await moved(page)).not.toContain('ASIDE')
+    else expect(await moved(page)).toContain('ASIDE')
+    await panel.getByRole('button', { name: 'Cancel' }).click()
+    await expect(panel).toBeHidden()
   })
 }

@@ -55,7 +55,10 @@ Input to S7, alongside `S7_HANDOFF.md`. Approved by the owner on 2026-12-10. No 
 - Logo "Ledg.io" in Fraunces; catchphrase "Every entry, accounted for." in Newsreader italic. Both appear only on sign-in and the sidebar name. Everything else is IBM Plex Sans.
 
 ## Stage 3 choices (owner, 2026-12-10)
-- Adding and editing opens a panel beside the list (above it on narrow screens).
+- Adding and editing opens a pane that slides in from the right (owner, replacing the earlier panel beside the list).
+  The list stays usable from 1024 px up; below that the pane covers it.
+- Microinteractions use GSAP wherever they answer an action or a change (owner). All of it is in
+  `src/web/src/ui/motion.ts`: short, no bounce, nothing on page load, fades only when less motion is asked for.
 - Settings has three tabs: Company, Users, Roles.
 
 ## Components

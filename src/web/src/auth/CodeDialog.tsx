@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Dialog, Form, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { onCodeNeeded } from '@/api/client'
 import { Button, Field, Problem } from '@/ui/controls'
+import { enter } from '@/ui/motion'
 import { useSession } from './session'
+
+const arrive = (el: HTMLElement | null) => { if (el) enter(el, { y: 8, scale: 0.97 }) }
 
 /** The one dialog in the app: a protected action waits here for a fresh code, then carries on where it was. */
 export function CodeDialog() {
@@ -29,7 +32,7 @@ export function CodeDialog() {
 
   return (
     <ModalOverlay isOpen={open} onOpenChange={(next) => !next && close(false)} className="fixed inset-0 z-20 grid place-items-center bg-black/50 p-4">
-      <Modal className="w-full max-w-88">
+      <Modal ref={arrive} className="w-full max-w-88">
         <Dialog className="rounded-[6px] border border-line bg-page p-5 text-ink outline-none">
           <Form className="flex flex-col gap-4" onSubmit={async (e) => {
             e.preventDefault()

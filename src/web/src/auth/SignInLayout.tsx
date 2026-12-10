@@ -1,8 +1,11 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
+import { useEnterOnChange } from '@/ui/motion'
 import cover from './cover.webp'
 
 /** The ledger cover beside the form. The name sits on the photograph's blank label. */
-export function SignInLayout({ children }: { children: ReactNode }) {
+export function SignInLayout({ step, children }: { step: string; children: ReactNode }) {
+  const form = useRef<HTMLDivElement>(null)
+  useEnterOnChange(form, step, { x: 16 })
   return (
     <div className="grid min-h-dvh grid-rows-[12rem_1fr] sm:grid-rows-[17rem_1fr] lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:grid-rows-1">
       <header className="@container-[size] relative overflow-hidden bg-[#1f3d36]">
@@ -16,7 +19,7 @@ export function SignInLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="flex items-start justify-center px-6 py-10 lg:items-center">
-        <div className="flex w-full max-w-88 flex-col gap-4">{children}</div>
+        <div ref={form} className="flex w-full max-w-88 flex-col gap-4">{children}</div>
       </main>
     </div>
   )

@@ -96,7 +96,8 @@ function Setup() {
 export function SignIn() {
   const { session, refresh, signOut } = useSession()
   return (
-    <SignInLayout>
+    // the first form simply appears; later steps slide in
+    <SignInLayout step={session.at === 'loading' || session.at === 'signedOut' ? 'start' : session.at}>
       {session.at === 'signedOut' && <Password />}
       {session.at === 'code' && <CodeForm factorId={session.factorId} title="Enter your code" action="Verify" />}
       {session.at === 'setup' && <Setup />}

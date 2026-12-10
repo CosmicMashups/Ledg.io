@@ -2,27 +2,32 @@
 import { type ReactNode, type SelectHTMLAttributes, useCallback, useEffect, useRef, useState } from 'react'
 import { Form } from 'react-aria-components'
 import { Button, Problem } from './controls'
+import { enter, gsap, leave, reduced, useGSAP } from './motion'
 
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div data-behind className="flex flex-wrap items-center justify-between gap-3">
       <h1>{title}</h1>
       {children}
     </div>
   )
 }
 
-/** The panel sits beside the list on wide screens and above it on narrow ones. */
+/** A list and, when open, the pane that adds to it or edits it. */
 export function Split({ children, panel }: { children: ReactNode; panel?: ReactNode }) {
   return (
-    <div className="mt-4 flex flex-col-reverse gap-6 xl:flex-row xl:items-start">
-      <div className="min-w-0 flex-1">{children}</div>
+    <>
+      <div data-behind className="mt-4 min-w-0">{children}</div>
       {panel}
-    </div>
+    </>
   )
 }
 
-/** A form beside the list. Focus goes in when it opens and back to where it was when it closes. */
+/**
+ * A form in a pane that slides in from the right. On wide screens the page makes room and stays usable;
+ * on narrow ones the pane covers it, so what is behind cannot be reached. Focus goes in when it opens
+ * and back to where it was when it closes.
+ */
 export function Panel({ title, action, onSave, onClose, children }: {
   title: string
   action: string
@@ -34,16 +39,25 @@ export function Panel({ title, action, onSave, onClose, children }: {
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const box = useRef<HTMLElement>(null)
+  const close = () => leave(box.current, onClose, { xPercent: 100 })
+  useGSAP(() => enter(box.current, { xPercent: 100 }, 0.3))
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null
-    box.current?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus()
-    box.current?.scrollIntoView({ block: 'nearest' })
-    return () => { if (from?.isConnected) from.focus() }
+    const wide = matchMedia('(min-width: 64rem)')
+    const cover = () => document.querySelectorAll('[data-behind]').forEach((el) => el.toggleAttribute('inert', !wide.matches))
+    cover()
+    wide.addEventListener('change', cover)
+    box.current?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus({ preventScroll: true })
+    return () => {
+      wide.removeEventListener('change', cover)
+      document.querySelectorAll('[data-behind]').forEach((el) => el.removeAttribute('inert'))
+      if (from?.isConnected) from.focus()
+    }
   }, [])
   return (
-    <aside ref={box} aria-label={title} onKeyDown={(e) => e.key === 'Escape' && onClose()}
-      className="w-full shrink-0 rounded-[6px] border border-line bg-panel p-4 xl:sticky xl:top-4 xl:w-80">
-      <Form className="flex flex-col gap-4" onSubmit={async (e) => {
+    <aside ref={box} data-pane aria-label={title} onKeyDown={(e) => e.key === 'Escape' && close()}
+      className="fixed inset-y-0 right-0 z-10 w-full border-l border-line bg-panel sm:w-96">
+      <Form className="flex h-full flex-col" onSubmit={async (e) => {
         e.preventDefault()
         const values = new FormData(e.currentTarget)
         setBusy(true)
@@ -52,12 +66,14 @@ export function Panel({ title, action, onSave, onClose, children }: {
         setBusy(false)
         if (wrong) setProblem(wrong)
       }}>
-        <h2>{title}</h2>
-        <Problem>{problem}</Problem>
-        {children}
-        <div className="flex gap-2">
+        <h2 className="border-b-2 border-brass px-5 py-4">{title}</h2>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+          <Problem>{problem}</Problem>
+          {children}
+        </div>
+        <div className="flex gap-2 border-t border-line px-5 py-4">
           <Button type="submit" isPending={busy}>{action}</Button>
-          <Button variant="quiet" onPress={onClose}>Cancel</Button>
+          <Button variant="quiet" onPress={close}>Cancel</Button>
         </div>
       </Form>
     </aside>
@@ -65,6 +81,18 @@ export function Panel({ title, action, onSave, onClose, children }: {
 }
 
 export function Table({ label, head, children }: { label: string; head: string[]; children: ReactNode }) {
+  const body = useRef<HTMLTableSectionElement>(null)
+  const seen = useRef<Set<string>>(undefined)
+  useGSAP(() => {
+    const rows = [...(body.current?.rows ?? [])]
+    const known = seen.current
+    if (known) {
+      const fresh = rows.filter((r) => !known.has(r.textContent!))
+      if (fresh.length && !reduced()) gsap.fromTo(fresh, { backgroundColor: 'color-mix(in srgb, var(--brass) 30%, transparent)' },
+        { backgroundColor: 'rgba(0,0,0,0)', duration: 1.2, ease: 'power1.in', clearProps: 'backgroundColor' })
+    }
+    seen.current = new Set([...(known ?? []), ...rows.map((r) => r.textContent!)])
+  })
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
       <table className="w-full border-collapse text-left [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-2 [&_td]:align-top [&_th]:px-2 [&_th]:py-2">
@@ -73,7 +101,7 @@ export function Table({ label, head, children }: { label: string; head: string[]
             {head.map((h) => <th key={h} scope="col" className="font-semibold whitespace-nowrap">{h}</th>)}
           </tr>
         </thead>
-        <tbody>{children}</tbody>
+        <tbody ref={body}>{children}</tbody>
       </table>
     </div>
   )

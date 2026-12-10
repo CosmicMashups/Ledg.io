@@ -1,5 +1,7 @@
 // The app's controls, in the shadcn pattern: our own source over React Aria.
 import { Button as AriaButton, type ButtonProps, FieldError, Input, type InputProps, Label, Text, TextField, type TextFieldProps } from 'react-aria-components'
+import { useRef } from 'react'
+import { enter, refuse, useGSAP } from './motion'
 
 const size = 'min-h-9 pointer-coarse:min-h-11 rounded-[4px]'
 
@@ -23,5 +25,11 @@ export function Field({ label, hint, input, error, ...props }: TextFieldProps & 
 
 /** A problem with the whole form or screen, announced when it appears. */
 export function Problem({ children }: { children?: string }) {
-  return <div role="alert" className="text-error font-medium empty:sr-only">{children}</div>
+  const box = useRef<HTMLDivElement>(null)
+  useGSAP(() => {
+    if (!children) return
+    enter(box.current, { y: -4 })
+    refuse(box.current)
+  }, { dependencies: [children] })
+  return <div ref={box} role="alert" className="text-error font-medium empty:sr-only">{children}</div>
 }

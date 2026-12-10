@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { useSession } from '@/auth/session'
 import { showDate } from '@/lib/dates'
 import { savedTheme, saveTheme, type Theme } from '@/theme'
+import { enter, gsap, reduced, useEnterOnChange, useGSAP } from '@/ui/motion'
 import { useCompany } from './company'
 
 const items = [
@@ -27,6 +28,18 @@ export function Frame({ isAdmin, email }: { isAdmin: boolean; email: string }) {
   const { pathname } = useLocation()
   const first = useRef(pathname)
   const text = narrow ? 'lg:sr-only' : ''
+  const side = useRef<HTMLDivElement>(null)
+  const drawer = useRef<HTMLDivElement>(null)
+  const width = useRef<number>(undefined)
+
+  // a new screen arrives; the frame around it stays still
+  useEnterOnChange(main, pathname)
+  useGSAP(() => {
+    // the sidebar glides from the width it had to the one its classes give it now
+    if (width.current && !reduced()) gsap.from(side.current, { width: width.current, duration: 0.24, ease: 'power3.out', clearProps: 'width' })
+    width.current = undefined
+  }, { dependencies: [narrow] })
+  useGSAP(() => { if (menu) enter(drawer.current, { y: -8 }) }, { dependencies: [menu] })
 
   useEffect(() => {
     setMenu(false)
@@ -37,16 +50,17 @@ export function Frame({ isAdmin, email }: { isAdmin: boolean; email: string }) {
   return (
     <div className="min-h-dvh lg:flex">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-page focus:p-3">Skip to content</a>
-      <div className={`bg-side text-on-side lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0 lg:flex-col lg:overflow-y-auto ${narrow ? 'lg:w-16' : 'lg:w-56'}`}>
+      <div ref={side} data-behind className={`overflow-x-hidden bg-side text-on-side lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0 lg:flex-col lg:overflow-y-auto ${narrow ? 'lg:w-16' : 'lg:w-56'}`}>
         <div className="flex items-center justify-between gap-2 p-3">
           <p className={`font-logo px-2 text-2xl font-semibold ${text}`}>Ledg.io</p>
           <Button className={`${row} lg:hidden`} aria-expanded={menu} onPress={() => setMenu(!menu)}><List size={20} aria-hidden />Menu</Button>
           <Button className={`${row} max-lg:hidden`} aria-label={narrow ? 'Expand sidebar' : 'Collapse sidebar'} onPress={() => {
             localStorage.setItem('ledg.sidebar', narrow ? 'full' : 'icons')
+            width.current = side.current?.offsetWidth
             setNarrow(!narrow)
           }}><SidebarSimple size={20} aria-hidden /></Button>
         </div>
-        <div className={`flex-1 flex-col justify-between gap-6 px-2 pb-3 lg:flex ${menu ? 'flex' : 'max-lg:hidden'}`}>
+        <div ref={drawer} className={`flex-1 flex-col justify-between gap-6 px-2 pb-3 lg:flex ${menu ? 'flex' : 'max-lg:hidden'}`}>
           <nav aria-label="Main" className="flex flex-col gap-1">
             {items.filter((i) => isAdmin || !i.adminOnly).map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} end={to === '/'} title={narrow ? label : undefined}
@@ -82,7 +96,7 @@ export function Frame({ isAdmin, email }: { isAdmin: boolean; email: string }) {
 function CompanyBar() {
   const { state, companies, company, period, choose } = useCompany()
   return (
-    <header className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-panel px-4 py-2 lg:px-8">
+    <header data-behind className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-panel px-4 py-2 lg:px-8">
       {state === 'failed' && <p role="alert" className="text-error">Company details could not be loaded. Reload the page.</p>}
       {state === 'loading' && <p role="status" className="text-muted">Loading company.</p>}
       {state === 'ready' && !company && <p>No company yet.</p>}

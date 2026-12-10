@@ -12,9 +12,11 @@ import { App } from './App'
 import { SessionProvider } from './auth/session'
 import './index.css'
 import { applyTheme, followSystemTheme } from './theme'
+import { feedback } from './ui/motion'
 
 applyTheme()
 followSystemTheme()
+feedback()
 
 const root = createRoot(document.getElementById('root')!)
 

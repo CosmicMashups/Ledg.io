@@ -76,5 +76,6 @@ Tests: `tests/Ledg.Api.Tests/SetupApiTests.cs`, `src/web/src/lib/accounts.test.t
 | S3-9 | An import is checked before it is saved | bad lines listed |
 | S3-10 | Users are added by ID; roles save as ticked | an email is refused as an ID |
 | S3-11 | Setup screens at 1440, 768 and 375, light and dark | no serious automated findings; no sideways scroll |
+| S3-12 | The pane opens and closes with movement, and without it when less motion is asked for | settles with no styles left |
 
 Not yet checked: these screens against the real server and identity project; a screen reader.
