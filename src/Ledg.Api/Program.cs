@@ -1,3 +1,5 @@
+using Ledg.Api;
+using Ledg.Api.Auth;
 using Ledg.Migrations;
 using Npgsql;
 
@@ -11,11 +13,29 @@ if (args.Contains("migrate"))
     return;
 }
 
+// "dotnet Ledg.Api.dll create-admin <subject> [email]" registers the first administrator of this deployment.
+if (args.Length > 0 && args[0] == "create-admin")
+{
+    var migrator = Environment.GetEnvironmentVariable("LEDG_MIGRATOR_CONNECTION")
+        ?? throw new InvalidOperationException("LEDG_MIGRATOR_CONNECTION is not set");
+    var issuer = Environment.GetEnvironmentVariable("LEDG_AUTH_ISSUER")
+        ?? throw new InvalidOperationException("LEDG_AUTH_ISSUER is not set");
+    if (args.Length < 2) throw new InvalidOperationException("usage: create-admin <subject> [email]");
+    var userId = await Provisioning.CreateAdminAsync(migrator, issuer, args[1], args.Length > 2 ? args[2] : null);
+    Console.WriteLine("Administrator ready: " + userId);
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 var appConn = builder.Configuration["LEDG_DB_CONNECTION"] ?? Environment.GetEnvironmentVariable("LEDG_DB_CONNECTION");
 if (!string.IsNullOrWhiteSpace(appConn)) builder.Services.AddSingleton(NpgsqlDataSource.Create(appConn));
 
+builder.Services.AddLedgTokens(builder.Configuration);
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
 app.MapGet("/health/ready", async (IServiceProvider sp, CancellationToken ct) =>
@@ -30,6 +50,8 @@ app.MapGet("/health/ready", async (IServiceProvider sp, CancellationToken ct) =>
     }
     catch (Exception) { return Results.Json(new { status = "not ready", reason = "database unreachable" }, statusCode: 503); }
 });
+
+app.MapLedger();
 
 app.Run();
 
