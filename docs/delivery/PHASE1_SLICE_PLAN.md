@@ -36,7 +36,7 @@ Rationale and evidence are in the private competitive analysis (not in version c
 | E4 Maker-checker switch | S4 | per entity; needs `created_by` on the journal; with it on, self-posting is refused even for a user holding both roles. Default stays off |
 | E5 Safe-to-retry API | S4 | `Idempotency-Key` on draft creation and a documented source key; 100 concurrent identical requests create one journal |
 | E6 Reproducible reports | S5 | each report records its as-of journal sequence and re-running it gives identical numbers; drill to journal, source and document; changes since the last close are listed |
-| E7 BIR-ready books | S5, S8 | general journal, general ledger and audit-trail exports in printable form (S5); CAS system description (S8). Acceptance by a tax practitioner is pending |
+| E7 BIR-ready books | S5, S8 | general journal, general ledger and audit-trail exports in printable form: CSV, web page and PDF (S5, see `S5_HANDOFF.md`); CAS system description (S8). Acceptance by a tax practitioner is pending |
 | E8 Take your books with you | S8 | full export with checksums loads into an empty instance and reproduces the trial balance |
 
 If the timeline matters more than scope, keep E1 audit tamper-evidence, E4 and E5 in S4 (costly to add once real data exists) and move E2 and E3 to S7. E9 (source reconciliation) belongs to Phase 4.
