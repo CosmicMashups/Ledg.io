@@ -37,6 +37,7 @@ $missing = 'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'ADMIN_USER_ID' | Where-O
 if ($missing) { Write-Host "The database is ready. Fill in $($missing -join ', ') in $file, then run this again."; exit 1 }
 
 # administrator
+if (-not [guid]::TryParse($v.ADMIN_USER_ID, [ref][guid]::Empty)) { throw "ADMIN_USER_ID in $file must be the user's ID from Supabase (like 1b2c3d4e-...), not the email." }
 $env:LEDG_AUTH_ISSUER = "$($v.SUPABASE_URL.TrimEnd('/'))/auth/v1"
 dotnet run --project src\Ledg.Api -- create-admin $v.ADMIN_USER_ID $v.ADMIN_EMAIL; Assert-Done 'Adding the administrator'
 
