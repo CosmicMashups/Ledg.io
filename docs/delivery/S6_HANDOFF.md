@@ -5,7 +5,7 @@ CI has not run on S5. No S6 code exists.
 
 ## Read first
 `PHASE1_SLICE_PLAN.md` (S6, E1 attachments), `S5_RULE_MATRIX.md` (open points), `S4_RULE_MATRIX.md`, and
-`.claude/skills/system-planning-skill/` (`TEST_COVERAGE.md`, `DELIVERY_AND_HANDOVER.md`; local, not in git).
+`.claude/skills/system-planning-skill/references/delivery/` (`TEST_COVERAGE.md`, `DELIVERY_AND_HANDOVER.md`; local, not in git).
 
 ## Scope (from the slice plan)
 Private storage bucket, short-lived signed URLs issued by the API, metadata and SHA-256 checked on upload, attach to a
