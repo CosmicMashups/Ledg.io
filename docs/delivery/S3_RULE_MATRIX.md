@@ -1,0 +1,31 @@
+# S3 readiness: organisation, chart of accounts, periods (2026-12-10)
+
+Scope: legal entity with leading ledger; chart of accounts with CSV import; fiscal years and monthly periods; reopening a period; the minimum user and role management needed to make a new entity usable.
+
+## Decisions (PLACEHOLDER, to be confirmed by the owner and CPA)
+- Configuration (entities, accounts, fiscal years, users, roles) needs the deployment administrator with a recent second factor. Reopening needs the approver role, a second factor and a reason.
+- An administrator may grant roles, including to themselves. Every grant is audited.
+- A fiscal year is 12 calendar months starting on the first of a month.
+- Only accounts without child accounts can be posted to. A child has its parent's type.
+
+## Rule matrix
+| Rule | Ways it could be broken | Enforced in | Test |
+|---|---|---|---|
+| Entity has exactly one leading ledger | create, partial failure | `gl.create_entity`; unique index | C1 |
+| Only an administrator configures | each configuration endpoint; preparer/approver; no MFA | API | C2 |
+| Account type is set and consistent with its parent | create, import, re-parent | constraint, trigger | C3 |
+| Account code unique ignoring case, not blank | create, import, concurrent create | index, constraint | C3 |
+| Type, contra and code cannot change once used | app update, owner update | column grants, trigger | C4 |
+| Hierarchy has no cycle and stays in one entity | create, re-parent, import | composite FK, trigger | C3 |
+| Posting only to active leaf accounts (reversals exempt) | draft made before a child was added or account deactivated | posting trigger | C4 |
+| Import is all or nothing | bad row, duplicate, unknown parent, preview | one transaction | C5 |
+| Fiscal year: 12 months, once, no overlap | repeat, other start date, mid-month, concurrent | `gl.create_fiscal_year`; exclusion constraint | C6 |
+| A missing request field is never read as `false` or a default | account change, disable, fiscal year | API (400) | C8 |
+| The fiscal year label matches its dates | any label | `gl.create_fiscal_year` | C8 |
+| Reopening is reasoned and audited | open period, blank reason, preparer | `gl.reopen_period`; API | C6 |
+| Configuration and role changes are audited with the actor | every insert, update, delete, any path | row triggers | C7 |
+| The application cannot make administrators | insert or update of `is_admin` | column grants | A5 |
+| A new entity is usable end to end | | | C1 |
+
+## Deferred (recorded, not forgotten)
+Control accounts (FR-GL-005/006: a restriction based on caller-set fields would be bypassable until subledgers exist), account effective dates and dimensions, COA templates, soft close, close checklist, year-end close, branches, tax identifiers (need protection design first), configurable number series.
