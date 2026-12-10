@@ -32,3 +32,28 @@ Tests: `tests/Ledg.Api.Tests/ClientApiTests.cs`, `OpenApiTests.cs`, `ContractChe
 ### Choices
 - The Overview needs no endpoint of its own: periods, the journal list and the trial balance give what it shows.
 - Search matches description, source id or an exact journal number. Not amounts or account names.
+
+## Stage 2: frame, themes, sign-in
+
+Tests: `src/web/src/**/*.test.ts` (`npm test`), `src/web/e2e/stage2.spec.ts` (`npm run e2e`, after `npm run build`),
+`tests/Ledg.Api.Tests/WebAppTests.cs`. The browser tests stand in the identity project and the API.
+
+| Id | Rule | Cases covered |
+|---|---|---|
+| S2-1 | A return address is a page of this app | other sites, protocol-relative, backslash, control characters, the sign-in page itself |
+| S2-2 | A code is asked only of people who can post | administrator, approver, preparer, viewer; with and without an authenticator; already verified |
+| S2-3 | The header shows the open period | containing today; latest begun; next ahead; closed skipped; none |
+| S2-4 | Dates read `10 Dec 2026` | no time-zone shift |
+| S2-5 | Colour pairs have enough contrast | light and dark: text 4.5:1, field borders and focus rings 3:1 |
+| S2-6, S2-7 | `/config.json` is public and never holds a secret key | publishable, secret and service-role keys |
+| S2-8, S2-9 | App addresses open the app; pages are restricted by policy | deep links; unknown API and file addresses 404; headers |
+| S2-10 | Sign-in returns to the page asked for | query string kept; Settings hidden from non-administrators |
+| S2-11 | A failed sign-in does not say which field was wrong | |
+| S2-12 | The code step keeps the return address | wrong code; code typed with a space |
+| S2-13 | First sign-in of a posting user sets up an authenticator | QR code and typed key |
+| S2-14 | A login Ledg.io does not know is told what to send the administrator | check again, sign out |
+| S2-15 | Sign-in and frame at 1440, 1280, 768 and 375, light and dark | no serious automated findings; no sideways scroll |
+| S2-16 | The frame works by keyboard | skip link; current page marked; focus moves to the new screen |
+
+Not yet checked: sign-in and authenticator setup against the real identity project; a screen reader.
+The dialog that asks for a code again before a protected action comes with the first such action (stage 3).
