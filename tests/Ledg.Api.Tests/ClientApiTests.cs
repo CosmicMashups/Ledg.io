@@ -97,4 +97,23 @@ public partial class PostingTests
         Assert.Equal(HttpStatusCode.Forbidden, (await w.Send(HttpMethod.Get, other.Root + "/journals", w.Approver)).Status);
         Assert.Empty(Ids(await w.Send(HttpMethod.Get, w.Root + "/journals", w.Admin)));
     }
+
+    [SkippableFact(DisplayName = "C4 the trial balance gives each account's type and the totals by type")]
+    public async Task TotalsByType()
+    {
+        Need();
+        await using var w = await Setup();
+        Assert.Equal(HttpStatusCode.OK, (await w.Post(await w.Draft())).Status);
+        var period = await Sql<Guid>("SELECT id FROM gl.accounting_period WHERE legal_entity_id=@e", ("e", w.X.Entity));
+        var r = await w.Send(HttpMethod.Get, $"{w.Root}/reports/trial-balance?periodId={period}", w.Approver);
+        Assert.True(r.Status == HttpStatusCode.OK, r.Text);
+        var types = r.Body.GetProperty("rows").EnumerateArray().Select(x => x.GetProperty("accountType").GetString()).Order().ToArray();
+        Assert.Equal(new[] { "asset", "revenue" }, types);
+        var by = r.Body.GetProperty("totalsByType");
+        Assert.Equal(100m, by.GetProperty("asset").GetDecimal());
+        Assert.Equal(-100m, by.GetProperty("revenue").GetDecimal());
+        Assert.Equal(0m, by.GetProperty("liability").GetDecimal());
+        Assert.Equal(0m, by.GetProperty("equity").GetDecimal());
+        Assert.Equal(0m, by.GetProperty("expense").GetDecimal());
+    }
 }
