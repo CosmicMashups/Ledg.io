@@ -28,7 +28,7 @@ public sealed record Verification(string Ledger, string Audit, string Documents)
 
 public sealed record Entity(Guid Id, string LegalName, string? TradeName, string FunctionalCurrency, bool MakerChecker,
     string? RegisteredAddress, string? Tin, bool? VatRegistered);
-public sealed record Account(Guid Id, string Code, string Name, string AccountType, string NormalBalance, bool IsContra, Guid? ParentId, bool IsActive);
+public sealed record Account(Guid Id, string Code, string Name, string AccountType, string NormalBalance, bool IsContra, Guid? ParentId, bool IsActive, string? Description);
 public sealed record ImportDone(int Accounts, bool Preview);
 public sealed record ImportFailed(ImportError[] Errors);
 public sealed record Period(Guid Id, int FiscalYear, DateOnly StartDate, DateOnly EndDate, string Status);

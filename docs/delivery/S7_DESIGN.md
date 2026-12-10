@@ -54,6 +54,10 @@ Input to S7, alongside `S7_HANDOFF.md`. Approved by the owner on 2026-12-10. No 
 - Sign-in: a ledger cover with a pasted label on one side, the form on the other; a photograph on the cover (prompt in `../design/sign-in-image-prompt.md`). The authenticator steps use the same layout.
 - Logo "Ledg.io" in Fraunces; catchphrase "Every entry, accounted for." in Newsreader italic. Both appear only on sign-in and the sidebar name. Everything else is IBM Plex Sans.
 
+## Stage 3 choices (owner, 2026-12-10)
+- Adding and editing opens a panel beside the list (above it on narrow screens).
+- Settings has three tabs: Company, Users, Roles.
+
 ## Components
 - shadcn/ui on React Aria, with Tailwind, restyled to the tokens above.
 - The React Aria base is recent: try the account picker and date field first, including typing and paste.

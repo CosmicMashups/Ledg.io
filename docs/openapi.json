@@ -1807,7 +1807,8 @@
           "normalBalance",
           "isContra",
           "parentId",
-          "isActive"
+          "isActive",
+          "description"
         ],
         "type": "object",
         "properties": {
@@ -1837,6 +1838,10 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

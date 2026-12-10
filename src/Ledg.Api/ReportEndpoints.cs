@@ -185,7 +185,7 @@ public static class ReportEndpoints
         // asOf here is the audit chain's sequence: the trail also records drafts, configuration and access changes.
         // It names users and their roles, so like GET /members it needs the administrator with a recent second factor.
         reports.MapGet("/books/audit-trail", async (Guid entityId, DateOnly from, DateOnly to, long? asOf, string? format, HttpContext http, CancellationToken ct) =>
-            await ConfigEndpoints.AdminUser(http, ct) is null ? Results.StatusCode(403) : await Run(http, entityId, null, ct, async (ledger, _) =>
+            await ConfigEndpoints.AdminUser(http, ct) is null ? await ConfigEndpoints.Refused(http, ct) : await Run(http, entityId, null, ct, async (ledger, _) =>
             {
                 if (!ReportFile.Knows(format)) return BadFormat();
                 if (from > to) return Bad("from is after to.");

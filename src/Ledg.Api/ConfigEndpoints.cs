@@ -57,7 +57,7 @@ public static class ConfigEndpoints
         }));
 
         entity.MapGet("/accounts", (Guid entityId, HttpContext http, CancellationToken ct) => Reader(http, entityId, ct,
-            "SELECT id, code, name, account_type AS \"accountType\", normal_balance AS \"normalBalance\", is_contra AS \"isContra\", parent_id AS \"parentId\", is_active AS \"isActive\" FROM gl.account WHERE legal_entity_id = @e ORDER BY code"));
+            "SELECT id, code, name, account_type AS \"accountType\", normal_balance AS \"normalBalance\", is_contra AS \"isContra\", parent_id AS \"parentId\", is_active AS \"isActive\", description FROM gl.account WHERE legal_entity_id = @e ORDER BY code"));
 
         entity.MapPost("/accounts", (Guid entityId, NewAccount body, HttpContext http, CancellationToken ct) => Admin(http, ct, async (c, tx) =>
         {
@@ -76,7 +76,7 @@ public static class ConfigEndpoints
 
         entity.MapPost("/accounts/import", async (Guid entityId, bool? dryRun, HttpContext http, CancellationToken ct) =>
         {
-            if (await AdminUser(http, ct) is not { } admin) return Results.StatusCode(403);
+            if (await AdminUser(http, ct) is not { } admin) return await Refused(http, ct);
             // read at most the limit, whatever the client declares
             var buffer = new char[MaxImportBytes + 1];
             using var reader = new StreamReader(http.Request.Body);
@@ -119,7 +119,7 @@ public static class ConfigEndpoints
         }));
 
         api.MapGet("/users", async (HttpContext http, CancellationToken ct) => await AdminUser(http, ct) is null
-            ? Results.StatusCode(403)
+            ? await Refused(http, ct)
             : Results.Ok(await Db.Query(Source(http), "SELECT id, subject, email, is_admin AS \"isAdmin\", is_disabled AS \"isDisabled\" FROM iam.app_user ORDER BY created_at", ct)));
 
         api.MapPost("/users", (NewUser body, HttpContext http, IConfiguration config, CancellationToken ct) => Admin(http, ct, async (c, tx) =>
@@ -133,7 +133,7 @@ public static class ConfigEndpoints
 
         api.MapPut("/users/{userId:guid}/disabled", async (Guid userId, DisabledChange body, HttpContext http, CancellationToken ct) =>
         {
-            if (await AdminUser(http, ct) is not { } admin) return Results.StatusCode(403);
+            if (await AdminUser(http, ct) is not { } admin) return await Refused(http, ct);
             if (body.Disabled is null) return Results.Problem("disabled is required.", statusCode: 400);
             if (admin.Id == userId) return Results.Problem("You cannot disable your own account.", statusCode: 409);
             return await Db.Write(http, admin.Id, async (c, tx) =>
@@ -144,7 +144,7 @@ public static class ConfigEndpoints
         });
 
         entity.MapGet("/members", async (Guid entityId, HttpContext http, CancellationToken ct) => await AdminUser(http, ct) is null
-            ? Results.StatusCode(403)
+            ? await Refused(http, ct)
             : Results.Ok(await Db.Query(Source(http),
                 "SELECT m.user_id AS \"userId\", u.email, m.role FROM iam.membership m JOIN iam.app_user u ON u.id = m.user_id WHERE m.legal_entity_id = @e ORDER BY u.email, m.role",
                 ct, ("e", entityId))));
@@ -176,8 +176,14 @@ public static class ConfigEndpoints
         return user is { IsAdmin: true } && Permissions.HasRecentMfa(http) ? user : null;
     }
 
+    /// <summary>An administrator whose code is too old is told to give it again.</summary>
+    internal static async Task<IResult> Refused(HttpContext http, CancellationToken ct)
+        => await Caller(http, ct) is { IsAdmin: true }
+            ? Results.Problem("Sign in again with your second factor.", statusCode: 403, title: "mfa_required")
+            : Results.StatusCode(403);
+
     private static async Task<IResult> Admin(HttpContext http, CancellationToken ct, Func<NpgsqlConnection, NpgsqlTransaction, Task<IResult>> work, bool requireKey = false)
-        => await AdminUser(http, ct) is { } admin ? await Db.Write(http, admin.Id, work, requireKey: requireKey) : Results.StatusCode(403);
+        => await AdminUser(http, ct) is { } admin ? await Db.Write(http, admin.Id, work, requireKey: requireKey) : await Refused(http, ct);
 
     private static async Task<IResult> Reader(HttpContext http, Guid entityId, CancellationToken ct, string sql)
     {
