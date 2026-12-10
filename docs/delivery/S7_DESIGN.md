@@ -49,6 +49,11 @@ Input to S7, alongside `S7_HANDOFF.md`. Approved by the owner on 2026-12-10. No 
 - impeccable lists IBM Plex as an overused default; the owner chose it anyway.
 - To confirm: the font has the peso sign with equal-width figures; contrast of hover, focus, status and dark colours (only text and button pairs of this palette have been measured, at 10:1 or higher).
 
+## Stage 2 choices (owner, 2026-12-10)
+- Dark theme "green-black": page `#111816`, text `#E8E6DE`, secondary text `#A3ACA6`, buttons `#2F5D50`, lines `#2A3531`, brass `#C9A24E`; sidebar stays `#1F3D36`.
+- Sign-in: a ledger cover with a pasted label on one side, the form on the other; a photograph on the cover (prompt in `../design/sign-in-image-prompt.md`). The authenticator steps use the same layout.
+- Logo "Ledg.io" in Fraunces; catchphrase "Every entry, accounted for." in Newsreader italic. Both appear only on sign-in and the sidebar name. Everything else is IBM Plex Sans.
+
 ## Components
 - shadcn/ui on React Aria, with Tailwind, restyled to the tokens above.
 - The React Aria base is recent: try the account picker and date field first, including typing and paste.
