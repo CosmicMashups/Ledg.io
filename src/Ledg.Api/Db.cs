@@ -69,7 +69,7 @@ public static class Db
     /// <summary>A stable name a client can act on.</summary>
     private static string Title(PostgresException e) => e.SqlState switch
     {
-        "P0001" => "ledger_rule",
+        "P0001" or "P0004" or "P0005" or "P0006" or "P0008" => "ledger_rule",
         "P0002" => "period_not_open",
         "P0003" => "drafts_in_period",
         "P0007" => "account_not_postable",
@@ -81,6 +81,7 @@ public static class Db
         PostgresErrorCodes.UniqueViolation when e.ConstraintName == "uq_one_reversal" => "already_reversed",
         PostgresErrorCodes.UniqueViolation => "duplicate",
         PostgresErrorCodes.ForeignKeyViolation => "invalid_reference",
+        PostgresErrorCodes.CheckViolation or PostgresErrorCodes.ExclusionViolation or PostgresErrorCodes.NotNullViolation => "rule_violation",
         _ => e.SqlState,
     };
 

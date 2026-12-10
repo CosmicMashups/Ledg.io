@@ -10,7 +10,7 @@ namespace Ledg.Api.Tests;
 
 /// S4. Test ids follow docs/delivery/S4_RULE_MATRIX.md.
 [Collection("api")]
-public class PostingTests
+public partial class PostingTests
 {
     private readonly PgFixture _pg;
     private readonly AuthTests _auth;

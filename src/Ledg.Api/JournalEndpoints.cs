@@ -16,7 +16,7 @@ public sealed record JournalEdit([property: JsonRequired] int Version, [property
 
 public static class JournalEndpoints
 {
-    private const int MaxLines = 1000, MaxReferences = 100;
+    private const int MaxLines = 1000, MaxReferences = 100, MaxDescription = 1000, MaxText = 200;
 
     public static void MapJournals(this WebApplication app)
     {
@@ -25,6 +25,9 @@ public static class JournalEndpoints
         entity.MapPost("/journals", (Guid entityId, NewJournal body, HttpContext http, CancellationToken ct) =>
         {
             if (body.AccountingDate is not { } date) return Task.FromResult(Bad("accountingDate is required."));
+            string?[] key = [body.SourceSystem, body.SourceId, body.EventType];
+            if (key.Any(k => k is not null) && key.Any(k => string.IsNullOrWhiteSpace(k) || k.Length > MaxText))
+                return Task.FromResult(Bad($"sourceSystem, sourceId and eventType go together: send all three (at most {MaxText} characters) or none."));
             return Save(http, entityId, null, 0, date, body.Description, body.SourceSystem, body.SourceId, body.EventType,
                 body.References ?? [], body.Lines, ct);
         });
@@ -35,7 +38,7 @@ public static class JournalEndpoints
         entity.MapGet("/journals/{id:guid}", async (Guid entityId, Guid id, HttpContext http, CancellationToken ct) =>
         {
             var db = http.RequestServices.GetRequiredService<NpgsqlDataSource>();
-            if (!await CanRead(db, http, entityId, ct)) return Results.StatusCode(403);
+            if (await Reader(db, http, entityId, ct) is null) return Results.StatusCode(403);
             var rows = await Db.Query(db,
                 """
                 SELECT id, status, version, accounting_date AS "accountingDate", description, journal_number AS "journalNumber",
@@ -61,8 +64,7 @@ public static class JournalEndpoints
         entity.MapGet("/journals/{id:guid}/preflight", async (Guid entityId, Guid id, HttpContext http, CancellationToken ct) =>
         {
             var db = http.RequestServices.GetRequiredService<NpgsqlDataSource>();
-            var user = await Permissions.FindAsync(db, http.User, ct);
-            if (user is null || !Permissions.Can(user, entityId, LedgerAction.Read)) return Results.StatusCode(403);
+            if (await Reader(db, http, entityId, ct) is not { } user) return Results.StatusCode(403);
             return await Db.Write(http, user.Id, async (c, tx) =>
             {
                 await using (var find = Db.Command(c, tx, "SELECT 1 FROM gl.journal WHERE id = @id AND legal_entity_id = @e AND status = 'draft'", ("id", id), ("e", entityId)))
@@ -89,7 +91,8 @@ public static class JournalEndpoints
         entity.MapGet("/verify", async (Guid entityId, long? ledgerSeq, string? ledgerHash, long? auditSeq, string? auditHash, HttpContext http, CancellationToken ct) =>
         {
             var db = http.RequestServices.GetRequiredService<NpgsqlDataSource>();
-            if (!await CanRead(db, http, entityId, ct)) return Results.StatusCode(403);
+            if (await Reader(db, http, entityId, ct) is null) return Results.StatusCode(403);
+            if (ledgerSeq == 0 && ledgerHash is null) ledgerSeq = null;   // the digest of a ledger with nothing posted
             byte[]? ledger, audit;
             try
             {
@@ -114,8 +117,9 @@ public static class JournalEndpoints
 
     private static IResult Bad(string detail) => Results.Problem(detail, statusCode: 400);
 
-    private static async Task<bool> CanRead(NpgsqlDataSource db, HttpContext http, Guid entityId, CancellationToken ct)
-        => await Permissions.FindAsync(db, http.User, ct) is { } user && (user.IsAdmin || Permissions.Can(user, entityId, LedgerAction.Read));
+    /// <summary>Any member of the entity, or the administrator.</summary>
+    private static async Task<LedgUser?> Reader(NpgsqlDataSource db, HttpContext http, Guid entityId, CancellationToken ct)
+        => await Permissions.FindAsync(db, http.User, ct) is { } user && (user.IsAdmin || Permissions.Can(user, entityId, LedgerAction.Read)) ? user : null;
 
     private static Task<IResult> Save(HttpContext http, Guid entityId, Guid? id, int version, DateOnly date, string? description,
         string? sourceSystem, string? sourceId, string? eventType, ReferenceInput[]? references, LineInput[]? lines, CancellationToken ct)
@@ -125,6 +129,10 @@ public static class JournalEndpoints
             return Task.FromResult(Bad($"A journal has at most {MaxLines} lines and {MaxReferences} references."));
         if (references.Any(r => r is null || string.IsNullOrWhiteSpace(r.System) || string.IsNullOrWhiteSpace(r.Id) || string.IsNullOrWhiteSpace(r.Label)))
             return Task.FromResult(Bad("Each reference needs system, id and label."));
+        if (references.Any(r => r.System!.Length > MaxText || r.Id!.Length > MaxText || r.Label!.Length > MaxText) || description?.Length > MaxDescription)
+            return Task.FromResult(Bad($"A description has at most {MaxDescription} characters, a reference field {MaxText}."));
+        if (references.DistinctBy(r => (r.System, r.Id)).Count() != references.Length)
+            return Task.FromResult(Bad("The same reference is listed twice."));
 
         var rows = new List<object>(lines.Length);
         for (var i = 0; i < lines.Length; i++)
@@ -136,6 +144,14 @@ public static class JournalEndpoints
         // a draft create must be keyed: a blind retry would make a second journal. An edit is guarded by its version.
         return LedgerEndpoints.Write(http, entityId, LedgerAction.Draft, "journal", id, async (c, tx) =>
         {
+            // without a rate a foreign amount would be booked 1 for 1
+            var unrated = lines.Where(l => l is { IsRounding: false, Rate: null, Currency: not null }).Select(l => l.Currency).ToArray();
+            if (unrated.Length > 0)
+            {
+                await using var find = Db.Command(c, tx, "SELECT functional_currency FROM gl.legal_entity WHERE id = @e", ("e", entityId));
+                var functional = (string)(await find.ExecuteScalarAsync(ct))!;
+                if (unrated.Any(code => code != functional)) return Bad("A line in a foreign currency needs a rate.");
+            }
             await using var cmd = Db.Command(c, tx, "SELECT gl.save_draft(@id, @e, @v, @d, @desc, @ss, @sid, @et, @lines, @refs)",
                 ("e", entityId), ("v", version), ("d", date));
             void Text(string name, string? value) => cmd.Parameters.Add(new(name, NpgsqlDbType.Text) { Value = (object?)value ?? DBNull.Value });
@@ -165,6 +181,7 @@ public static class JournalEndpoints
 
         // PLACEHOLDER: translated amounts round to 2 places (PHP). A rounding line carries functional amounts only.
         decimal Translate(decimal amount) => rate == 1 ? amount : Math.Round(amount * rate, 2, MidpointRounding.AwayFromZero);
+        if (!line.IsRounding && Translate(debit + credit) == 0) return "the amount translates to zero.";
         row = new
         {
             accountId = line.AccountId, currency = line.Currency, rate = line.IsRounding ? 1m : rate, isRounding = line.IsRounding,
