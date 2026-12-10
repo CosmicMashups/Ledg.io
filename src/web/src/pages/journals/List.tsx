@@ -18,7 +18,8 @@ export function JournalList() {
   const me = useLoad(() => api.GET('/api/me'), 'me')
   const [filter, setFilter] = useState({ status: '', from: '', to: '', q: '', page: 1 })
   const set = (change: Partial<typeof filter>) => setFilter((f) => ({ ...f, page: 1, ...change }))
-  // a date half typed filters nothing
+  // a date that cannot be read filters nothing, and says so
+  const unread = (typed: string) => (typed && !parseDate(typed, today()) ? 'Give the date like 10 Dec 2026.' : undefined)
   const query = {
     status: filter.status || undefined, from: parseDate(filter.from, today()), to: parseDate(filter.to, today()),
     q: filter.q || undefined, page: filter.page,
@@ -42,8 +43,8 @@ export function JournalList() {
               <option value="draft">Drafts</option>
               <option value="posted">Posted</option>
             </Select>
-            <Field label="From date" value={filter.from} onChange={(from) => set({ from })} />
-            <Field label="To date" value={filter.to} onChange={(to) => set({ to })} />
+            <Field label="From date" error={unread(filter.from)} value={filter.from} onChange={(from) => set({ from })} />
+            <Field label="To date" error={unread(filter.to)} value={filter.to} onChange={(to) => set({ to })} />
             <Field label="Search" type="search" value={filter.q} onChange={(q) => set({ q })} />
           </div>
           <div className="mt-4">

@@ -1,3 +1,4 @@
+import { Warning } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -48,7 +49,7 @@ export function Closing({ ask, done, changed }: { ask?: Ask; done: () => void; c
     setDigest({ end: period!.endDate, text: JSON.stringify(data.digest, null, 2) })
     done()
     changed()
-    toast('Period closed')
+    toast.success('Period closed')
   }
   const reopen = async () => {
     if (!reason.trim()) return 'Give the reason for reopening.'
@@ -59,7 +60,7 @@ export function Closing({ ask, done, changed }: { ask?: Ask; done: () => void; c
     setDigest(undefined)
     done()
     changed()
-    toast('Period reopened')
+    toast.success('Period reopened')
   }
 
   return (
@@ -73,7 +74,7 @@ export function Closing({ ask, done, changed }: { ask?: Ask; done: () => void; c
       )}
       {ask?.what === 'close' && !!drafts?.length && (
         <div role="alert" className="mt-4 border border-warn p-3">
-          <p><strong>Post or discard these drafts before closing {name}.</strong></p>
+          <p><Warning size={18} aria-hidden className="mr-1 inline align-text-bottom text-warn" /><strong>Post or discard these drafts before closing {name}.</strong></p>
           <ul className="list-disc pl-5">
             {drafts.map((j) => <li key={j.id}><Link className="underline" to={`/journals/${j.id}`}>{j.description || 'No description'}</Link>, {showDate(j.accountingDate)}</li>)}
           </ul>

@@ -17,7 +17,7 @@ const contrast = (a: string, b: string) => {
 }
 // text needs 4.5:1; focus rings and field borders 3:1
 const text = [['ink', 'page'], ['ink', 'panel'], ['muted', 'page'], ['muted', 'panel'], ['on-primary', 'primary'], ['on-primary', 'primary-hover'],
-  ['on-side', 'side'], ['on-side', 'side-hover'], ['here', 'side'], ['here', 'side-hover'], ['on-side', 'side'], ['info', 'page'], ['warn', 'page'], ['error', 'page'], ['label-ink', 'label']]
+  ['on-side', 'side'], ['on-side', 'side-hover'], ['here', 'side'], ['here', 'side-hover'], ['on-side', 'side'], ['info', 'page'], ['warn', 'page'], ['error', 'page'], ['info', 'panel'], ['warn', 'panel'], ['error', 'panel'], ['label-ink', 'label']]
 const marks = [['field', 'page'], ['focus', 'page'], ['focus-side', 'side']]
 
 describe.each([':root', '[data-theme="dark"]'])('S2-5 contrast in %s', (selector) => {

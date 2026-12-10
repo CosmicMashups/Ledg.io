@@ -39,7 +39,7 @@ export function Periods({ isAdmin }: { isAdmin: boolean }) {
           setAdding(false)
           periods.reload()
           reloadFrame()
-          toast('Fiscal year created')
+          toast.success('Fiscal year created')
         }}>
           <Field label="Start date" name="start" type="date" isRequired defaultValue={start} hint="The first day of a month. It makes twelve monthly periods." />
           <Field label="Fiscal year" name="year" type="number" isRequired defaultValue={start.slice(0, 4)} hint="The calendar year it starts or ends in." />
@@ -55,8 +55,8 @@ export function Periods({ isAdmin }: { isAdmin: boolean }) {
                     {periods.data!.filter((p) => Number(p.fiscalYear) === year).map((p) => (
                       <tr key={p.id}><td>{showDate(p.startDate)}</td><td>{showDate(p.endDate)}</td><td>{capital(p.status)}</td>
                           {approves && <td>
-                            {p.status === 'open' && <Button variant="quiet" onPress={() => setAsk({ what: 'close', period: p })}>Close</Button>}
-                            {p.status === 'closed' && <Button variant="quiet" onPress={() => setAsk({ what: 'reopen', period: p })}>Reopen</Button>}
+                            {p.status === 'open' && <Button variant="quiet" aria-label={`Close ${showDate(p.startDate)} to ${showDate(p.endDate)}`} onPress={() => setAsk({ what: 'close', period: p })}>Close</Button>}
+                            {p.status === 'closed' && <Button variant="quiet" aria-label={`Reopen ${showDate(p.startDate)} to ${showDate(p.endDate)}`} onPress={() => setAsk({ what: 'reopen', period: p })}>Reopen</Button>}
                           </td>}
                         </tr>
                     ))}

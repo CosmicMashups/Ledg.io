@@ -71,6 +71,13 @@
 }
 
 @layer base {
+  /* the browser's own file button, dressed as a quiet button */
+  input[type=file]::file-selector-button { font: inherit; font-weight: 500; color: var(--ink); background: transparent; border: 1px solid var(--field); border-radius: 4px; min-height: 2.25rem; padding: 0 1rem; margin-right: 0.75rem; cursor: pointer; }
+  input[type=file]::file-selector-button:hover { background: var(--panel); }
+  @media (pointer: coarse) { input[type=file]::file-selector-button { min-height: 2.75rem; } }
+  /* a link standing on its own is as easy to hit as a button; display only, so it still reads as a link */
+  a.underline { display: inline-flex; align-items: center; min-height: 1.5rem; min-width: 1.5rem; }
+  @media (pointer: coarse) { a.underline { min-height: 2.75rem; min-width: 2.75rem; } }
   /* the page makes room for the open pane instead of hiding under it */
   @media (min-width: 64rem) { main:has([data-pane]) { padding-right: 26rem !important; } }
   body { background: var(--page); color: var(--ink); font-family: var(--font-sans); font-size: 0.9375rem; line-height: 1.5; font-variant-numeric: tabular-nums; }

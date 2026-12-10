@@ -1,4 +1,4 @@
-import { X } from '@phosphor-icons/react'
+import { Warning, X } from '@phosphor-icons/react'
 import { type ClipboardEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -7,7 +7,7 @@ import { useSession } from '@/auth/session'
 import { NoCompany, useCompany } from '@/frame/company'
 import { rolesIn } from '@/lib/access'
 import { showDate, today } from '@/lib/dates'
-import { blankLine, formatAmount, isBlank, type Line, parseAmount, parseDate, parsePaste, problems, toInput, totals } from '@/lib/journal'
+import { blankLine, faultsByLine, formatAmount, isBlank, type Line, parseAmount, parseDate, parsePaste, problems, toInput, totals } from '@/lib/journal'
 import { totalsPlace, unsaved } from '@/lib/preferences'
 import { problemText } from '@/lib/problem'
 import { Button, Field, Problem } from '@/ui/controls'
@@ -97,6 +97,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
   const place = totalsPlace()
   const sum = totals(entry.lines, home)
   const wrong = problems(entry.lines, home)
+  const found = faultsByLine(faults, entry.lines, accounts)
 
   useEffect(() => {
     unsaved.journal = dirty
@@ -156,7 +157,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
   const onSave = () => act('save', async () => {
     const id = await save()
     if (!id) return
-    toast('Draft saved')
+    toast.success('Draft saved')
     arrive(id)
   })
   const check = async (id: string) => {
@@ -172,11 +173,11 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
     const id = dirty || !saved ? await save() : saved.id
     if (!id) return
     const fresh = dirty || !saved
-    if (fresh) toast('Draft saved')
+    if (fresh) toast.success('Draft saved')
     const fine = await check(id)
     if (fresh) arrive(id)
     if (!fine) return
-    if (then === 'say') toast('Ready to post')
+    if (then === 'say') toast.success('Ready to post')
     else if (fresh) toast('Press Post again to post it.')
     else setAsk('post')
   })
@@ -185,7 +186,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
     const { data, error, response } = await api.POST('/api/entities/{entityId}/journals/{id}/post', { params: { path: { entityId, id: saved!.id }, query: { version: Number(saved!.version) } } })
     if (!data) return problemText(error, response.status)
     setAsk(undefined)
-    toast(`Posted as GJ-${data.result}`)
+    toast.success(`Posted as GJ-${data.result}`)
     reload()
   }
   const onDiscard = async () => {
@@ -193,7 +194,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
     if (!response.ok) return problemText(error, response.status)
     dropCopy(key)
     unsaved.journal = false
-    toast('Draft discarded')
+    toast.success('Draft discarded')
     navigate('/journals', { replace: true })
   }
   const onTakeBack = async () => {
@@ -203,12 +204,12 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
     if (ask === 'correct') {
       const { data, error, response } = await api.POST('/api/entities/{entityId}/journals/{id}/correct', { params, headers: keyed(`correct ${date}`) })
       if (!data) return problemText(error, response.status)
-      toast('Reversed. This is the replacement draft.')
+      toast.success('Reversed. This is the replacement draft.')
       navigate(`/journals/${data.draftId}`)
     } else {
       const { data, error, response } = await api.POST('/api/entities/{entityId}/journals/{id}/reverse', { params })
       if (!data) return problemText(error, response.status)
-      toast('Journal reversed')
+      toast.success('Journal reversed')
       navigate(`/journals/${data.result}`)
     }
   }
@@ -226,7 +227,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
       <p role="status" aria-label="Totals" className="flex flex-wrap gap-x-5 border-b-[3px] border-double border-ink pb-1 font-semibold">
         <span>Debit {home} {formatAmount(sum.debit)}</span>
         <span>Credit {formatAmount(sum.credit)}</span>
-        <span className={sum.difference ? 'text-warn' : ''}>Difference {formatAmount(sum.difference < 0n ? -sum.difference : sum.difference)}</span>
+        <span className={sum.difference ? 'text-warn' : ''}>{!!sum.difference && <Warning size={18} aria-hidden className="mr-1 inline align-text-bottom text-warn" />}Difference {formatAmount(sum.difference < 0n ? -sum.difference : sum.difference)}</span>
       </p>
       <div className="flex flex-wrap gap-2">
         {editable && <Button variant={saved && posts && !dirty ? 'quiet' : 'primary'} isPending={busy === 'save'} onPress={onSave}>Save draft</Button>}
@@ -253,7 +254,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
       {offer && (
         <div className="flex flex-wrap items-center gap-3 border border-warn p-3">
           <p>
-            <strong>Not saved to the server.</strong> This browser kept changes from {new Date(offer.at).toLocaleString('en-GB')}.
+            <Warning size={18} aria-hidden className="mr-1 inline align-text-bottom text-warn" /><strong>Not saved to the server.</strong> This browser kept changes from {new Date(offer.at).toLocaleString('en-GB')}.
             {offer.version !== Number(saved?.version ?? 0) && ' The saved draft has changed since then.'}
           </p>
           <Button onPress={() => { setEntry(offer.entry); setForeign(offer.entry.lines.some((l) => l.currency && l.currency !== home)); setOffer(undefined) }}>Restore</Button>
@@ -302,7 +303,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
             {entry.lines.map((l, i) => {
               const n = i + 1
               const account = accounts.find((a) => a.id === l.accountId)
-              const bad = l.fault || (marked ? wrong[i] : '')
+              const bad = l.fault || (marked ? wrong[i] : '') || found[i]
               return (
                 <tr key={l.key}>
                   <td onPaste={(e) => paste(i, e)}>

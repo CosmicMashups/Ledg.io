@@ -1,3 +1,4 @@
+import { Warning } from '@phosphor-icons/react'
 import { type DragEvent, useState } from 'react'
 import { toast } from 'sonner'
 import type { components } from '@/api/schema'
@@ -68,7 +69,7 @@ export function Documents({ files, canAdd, canRemove, ready, done }: {
       else if (!await put(signed.data.url, file, type, (percent) => setSending({ name: file.name, percent }))) toast.error(`${file.name} was not uploaded.`)
       else {
         const checked = await api.POST('/api/entities/{entityId}/attachments/{id}/complete', { params })
-        if (checked.response.ok) toast('Document attached')
+        if (checked.response.ok) toast.success('Document attached')
         else toast.error(problemText(checked.error, checked.response.status))
       }
       done(journalId)
@@ -105,7 +106,7 @@ export function Documents({ files, canAdd, canRemove, ready, done }: {
           <li key={f.id} className="flex flex-wrap items-center gap-3 border-b border-line py-2">
             <span className="min-w-0 break-all">{f.fileName}</span>
             <span className="text-muted">{size(Number(f.size))}</span>
-            {f.status !== 'attached' && <span className="text-warn">Not uploaded</span>}
+            {f.status !== 'attached' && <span className="text-warn"><Warning size={18} aria-hidden className="mr-1 inline align-text-bottom text-warn" />Not uploaded</span>}
             <span className="ml-auto flex gap-2">
               {f.status === 'attached' && <Button variant="quiet" aria-label={`Download ${f.fileName}`} onPress={() => download(f)}>Download</Button>}
               {canRemove && <Button variant="quiet" aria-label={`Remove ${f.fileName}`} onPress={() => setRemoving(f)}>Remove</Button>}
@@ -138,7 +139,7 @@ export function Documents({ files, canAdd, canRemove, ready, done }: {
           const { error, response } = await api.DELETE('/api/entities/{entityId}/attachments/{id}', { params: { path: { entityId, id: removing.id } } })
           if (!response.ok) return problemText(error, response.status)
           setRemoving(undefined)
-          toast('Document removed')
+          toast.success('Document removed')
           done(id)
         }}>
           <p>{removing.fileName} is removed from this draft of {company!.legalName}. This cannot be undone.</p>

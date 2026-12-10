@@ -80,6 +80,17 @@ export function problems(lines: Line[], home: string): string[] {
   })
 }
 
+/** The server names a line by its number or its account code, inside the message. */
+export function faultsByLine(faults: string[], lines: Line[], accounts: { id: string; code: string }[]): string[] {
+  let sent = 0
+  return lines.map((l) => {
+    if (isBlank(l)) return ''
+    const number = ++sent
+    const code = accounts.find((a) => a.id === l.accountId)?.code
+    return faults.filter((f) => f.startsWith(`Line ${number} `) || (!!code && f.startsWith(`Account ${code} `))).join(' ')
+  })
+}
+
 export function toInput(lines: Line[], home: string) {
   return lines.filter((l) => !isBlank(l)).map((l) => ({
     accountId: l.accountId,

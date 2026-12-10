@@ -1,5 +1,6 @@
 // The app's controls, in the shadcn pattern: our own source over React Aria.
 import { Button as AriaButton, type ButtonProps, FieldError, Input, type InputProps, Label, Text, TextField, type TextFieldProps } from 'react-aria-components'
+import { WarningCircle } from '@phosphor-icons/react'
 import { useRef } from 'react'
 import { enter, refuse, useGSAP } from './motion'
 
@@ -31,5 +32,5 @@ export function Problem({ children }: { children?: string }) {
     enter(box.current, { y: -4 })
     refuse(box.current)
   }, { dependencies: [children] })
-  return <div ref={box} role="alert" className="text-error font-medium empty:sr-only">{children}</div>
+  return <div ref={box} role="alert" className="text-error font-medium empty:sr-only">{children && <><WarningCircle size={18} aria-hidden className="mr-1 inline align-text-bottom" />{children}</>}</div>
 }

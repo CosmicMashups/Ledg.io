@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blankLine, formatAmount, parseAmount, parseDate, parsePaste, problems, toInput, totals } from './journal'
+import { blankLine, faultsByLine, formatAmount, parseAmount, parseDate, parsePaste, problems, toInput, totals } from './journal'
 
 const accounts = [{ id: 'a1', code: '1000' }, { id: 'a2', code: '4000' }]
 
@@ -59,4 +59,13 @@ describe('S4-5 pasting from a spreadsheet', () => {
     expect(lines.map((l) => l.fault)).toEqual(['No account has the code 9999.', '"five" is not an amount.'])
   })
   it('leaves ordinary text to the field', () => expect(parsePaste('1,000.00', accounts)).toBeUndefined())
+})
+
+describe('S6-10 a fault is placed beside its line', () => {
+  const lines = [{ ...blankLine(), accountId: 'a1' }, blankLine(), { ...blankLine(), accountId: 'a2' }]
+  it('by line number, counting only lines that are sent', () =>
+    expect(faultsByLine(['Line 2 needs the functional rate.'], lines, accounts)).toEqual(['', '', 'Line 2 needs the functional rate.']))
+  it('by account code', () =>
+    expect(faultsByLine(['Account 1000 has child accounts.'], lines, accounts)).toEqual(['Account 1000 has child accounts.', '', '']))
+  it('leaves faults of the whole journal alone', () => expect(faultsByLine(['The journal does not balance.'], lines, accounts)).toEqual(['', '', '']))
 })

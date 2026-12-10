@@ -37,7 +37,7 @@ export function ChangePassword() {
       if (!error) {
         setPassword('')
         setAgain('')
-        toast('Password changed')
+        toast.success('Password changed')
       } else if (error.code === 'reauthentication_needed') setProblem('Sign out, sign in again, then change your password.')
       else setProblem(error.code === 'weak_password' || error.code === 'same_password' ? error.message : 'The password was not changed. Try again.')
     }}>

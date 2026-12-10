@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
+import { smallTargets } from './targets'
 
 // The identity project and the API are stood in; the app and its libraries are real.
 const project = 'https://stub.supabase.co'
@@ -133,6 +134,7 @@ test('S4-14 faults found by the check are listed and nothing is posted', async (
   await open(page, '/journals/j1')
   await page.getByRole('button', { name: 'Post', exact: true }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'child accounts' })).toBeVisible()
+  await expect(page.getByRole('row').filter({ has: page.getByRole('combobox', { name: 'Account, line 1' }) })).toContainText('has child accounts')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(sent).toHaveLength(0)
 })
@@ -203,4 +205,55 @@ test('S4-19 faults stay on screen when Check saves the draft first', async ({ pa
   await page.waitForTimeout(500)
   await expect(page.getByRole('alert').filter({ hasText: 'child accounts' })).toBeVisible()
   expect(sent.map((s) => s.method)).toEqual(['PUT'])
+})
+
+for (const [pointer, min] of [['mouse', 24], ['touch', 44]] as const)
+  test.describe(`${pointer}`, () => {
+    test.use(pointer === 'touch' ? { hasTouch: true, isMobile: true, viewport: { width: 768, height: 1000 } } : { viewport: { width: 1280, height: 900 } })
+    test(`S6-4 targets are at least ${min}px with ${pointer}`, async ({ page }) => {
+      await stub(page)
+      await open(page, '/')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const small: string[] = []
+      for (const path of ['/journals', '/journals/j1', '/journals/new', '/settings/preferences']) {
+        await page.evaluate((to) => { history.pushState(null, '', to); dispatchEvent(new PopStateEvent('popstate')) }, path)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(page.getByText(/^Loading/)).toHaveCount(0)
+        small.push(...(await smallTargets(page, min)).map((s) => `${path}: ${s}`))
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(page.viewportSize()!.width)
+      }
+      expect([...new Set(small)]).toEqual([])
+    })
+  })
+
+test('S6-6 a warning carries a triangle and success a check, in the theme colours', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await stub(page)
+  await open(page, '/journals/new')
+  await field(page, 'Debit, line 1').fill('5')
+  await expect(page.getByRole('status', { name: 'Totals' }).locator('svg')).toHaveCount(1)
+  await field(page, 'Debit, line 1').fill('')
+  await field(page, 'Description').fill('Half typed')
+  await page.getByRole('link', { name: 'Journals', exact: true }).click()
+  await page.getByRole('link', { name: 'New journal' }).click()
+  await expect(page.getByText('Not saved to the server').locator('xpath=ancestor::div[1]').locator('svg')).toHaveCount(1)
+})
+
+test('S6-7 saving says so with a check on a dark surface', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await stub(page)
+  await open(page, '/journals/j1')
+  await field(page, 'Description').fill('Office rent, December')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  const notice = page.locator('[data-sonner-toast][data-type=success]')
+  await expect(notice.locator('svg')).toBeVisible()
+  await expect(notice).toHaveCSS('background-color', 'rgb(24, 33, 30)')
+})
+
+test('S6-8 a filter date that cannot be read says so', async ({ page }) => {
+  await stub(page)
+  await open(page, '/journals')
+  await page.getByRole('textbox', { name: 'From date' }).fill('31/12/2026')
+  await page.getByRole('textbox', { name: 'To date' }).click()
+  await expect(page.getByText('Give the date like 10 Dec 2026.')).toBeVisible()
 })

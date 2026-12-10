@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router'
+import { CheckCircle, WarningCircle } from '@phosphor-icons/react'
 import { Toaster } from 'sonner'
 import { useSession } from '@/auth/session'
 import { CodeDialog } from '@/auth/CodeDialog'
@@ -28,7 +29,9 @@ export function App() {
   const { me, email } = session
   return (
     <CompanyProvider key={me.id} userId={me.id}>
-      <Toaster position="bottom-right" />
+      <Toaster position="bottom-right"
+        icons={{ success: <CheckCircle size={20} className="text-info" aria-hidden />, error: <WarningCircle size={20} className="text-error" aria-hidden /> }}
+        toastOptions={{ style: { background: 'var(--panel)', color: 'var(--ink)', border: '1px solid var(--line)' } }} />
       <CodeDialog />
       <Routes>
         <Route element={<Frame email={email} />}>

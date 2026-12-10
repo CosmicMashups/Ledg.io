@@ -30,7 +30,7 @@ export function Roles() {
       const { error, response } = has
         ? await api.DELETE('/api/entities/{entityId}/members/{userId}/{role}', { params })
         : await api.PUT('/api/entities/{entityId}/members/{userId}/{role}', { params })
-      if (response.ok) toast(has ? 'Role removed' : 'Role given')
+      if (response.ok) toast.success(has ? 'Role removed' : 'Role given')
       else setProblem(problemText(error, response.status))
     } catch {
       setProblem(problemText(undefined))

@@ -22,7 +22,7 @@ export function Users({ selfId }: { selfId: string }) {
       return setProblem(problemText(undefined))
     }
     users.reload()
-    toast(disabled ? 'User disabled' : 'User enabled')
+    toast.success(disabled ? 'User disabled' : 'User enabled')
   }
 
   return (
@@ -35,7 +35,7 @@ export function Users({ selfId }: { selfId: string }) {
           if (!response.ok) return problemText(error, response.status)
           setAdding(false)
           users.reload()
-          toast('User added. Give them a role next.')
+          toast.success('User added. Give them a role next.')
         }}>
           <p className="text-muted text-sm">First create the login in the Supabase dashboard under Authentication, Users. Then copy its user ID here.</p>
           <Field label="User ID" name="subject" isRequired input={{ pattern: userId }} hint="Like 1b2c3d4e-0000-0000-0000-000000000000, not the email." />

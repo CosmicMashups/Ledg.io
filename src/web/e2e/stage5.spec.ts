@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
+import { smallTargets } from './targets'
 
 // The identity project, storage and the API are stood in; the app and its libraries are real.
 const project = 'https://stub.supabase.co'
@@ -217,4 +218,29 @@ test('S5-12 a document refused on a new journal leaves you on the saved draft', 
   await page.getByLabel('Add a document').setInputFiles(pdf)
   await expect(page.getByText('That file is too large.')).toBeVisible()
   await expect(page).toHaveURL(/\/journals\/j1$/)
+})
+
+for (const [pointer, min] of [['mouse', 24], ['touch', 44]] as const)
+  test.describe(`${pointer}`, () => {
+    test.use(pointer === 'touch' ? { hasTouch: true, isMobile: true, viewport: { width: 768, height: 1000 } } : { viewport: { width: 1280, height: 900 } })
+    test(`S6-5 targets are at least ${min}px with ${pointer}`, async ({ page }) => {
+      await stub(page)
+      await open(page, '/')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const small: string[] = []
+      for (const path of ['/', '/periods', '/reports/trial-balance', '/reports/general-ledger?account=a1&from=2026-12-01&to=2026-12-31', '/reports/books', '/reports/verify', '/journals/j1']) {
+        await page.evaluate((to) => { history.pushState(null, '', to); dispatchEvent(new PopStateEvent('popstate')) }, path)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(page.getByText(/^Loading/)).toHaveCount(0)
+        small.push(...(await smallTargets(page, min)).map((s) => `${path}: ${s}`))
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(page.viewportSize()!.width)
+      }
+      expect([...new Set(small)]).toEqual([])
+    })
+  })
+
+test('S6-9 each period button says which period it acts on', async ({ page }) => {
+  await stub(page)
+  await open(page, '/periods')
+  await expect(page.getByRole('button', { name: 'Close 1 Dec 2026 to 31 Dec 2026' })).toBeVisible()
 })
