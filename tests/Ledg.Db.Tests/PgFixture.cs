@@ -61,7 +61,8 @@ public sealed class PgFixture : IAsyncLifetime
     /// in the common admin database. Released when the connection is disposed.
     public static async Task<NpgsqlConnection> RoleLock()
     {
-        var c = new NpgsqlConnection(AdminConn);
+        // not pooled: a pooled connection keeps the lock after Dispose, blocking the other test process until it exits
+        var c = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(AdminConn!) { Pooling = false }.ConnectionString);
         await c.OpenAsync();
         await using var take = new NpgsqlCommand("SELECT pg_advisory_lock(7203145002)", c);
         await take.ExecuteNonQueryAsync();
