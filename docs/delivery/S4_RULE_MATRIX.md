@@ -68,3 +68,30 @@ source connected, frozen at posting. A correction copies them; the source key st
 - The digest is kept only where the caller and the host log keep it. A write-once copy is S8.
 - Preflight and the posting triggers are two statements of the same rules.
 - Refused requests are not audited. No rate limiting. No journal list or search (S5).
+
+## Coverage by type of case
+Types from the planning skill's `TEST_COVERAGE.md`. "Partly" means the listed gap is not covered.
+
+| Type | Tests | Not covered, and when |
+|---|---|---|
+| Normal path | P1, E1-E5, K5, K7, C1 | |
+| Invalid input | P3, V2, V6, K6 | |
+| Boundaries | K6, P3 | |
+| State and lifecycle | P2, K4, K5, C6 | |
+| Time and ordering | K4 (reversal before original), K5, K6 (period edges) | |
+| Money, units, currency | P5, V1, K7 | Decimal places per currency are not enforced; no rule yet |
+| Uniqueness and relations | P3, E5, K3, V2 | |
+| Authentication and authorisation | A1-A5, K1, K2, K11 | |
+| Isolation | K3, K11 | |
+| Caller-settable fields | K10, E4 | |
+| Retries and idempotency | R1-R7, E5, K8 | |
+| Concurrency | E5, P4, V7, K9 | |
+| Failure and atomicity | R4, E3, DB tests 1.3 and 1.10 | Partly: no lost connection during an API call, no unavailable database. S8 |
+| Errors | P3, V5, K1 | |
+| Audit and tamper evidence | E1, P1, K10, DB tests | Direct draft inserts leave no audit row (known limit) |
+| Database privileges | K10, A5, DB tests | |
+| Migration and upgrade | M1-M3 (empty database, repeat, concurrent, edited file) | Partly: no upgrade of a database holding drafts or posted journals. Before the first deployment with data |
+| Performance and capacity | | S5, on the target host |
+| Recovery | | S8 restore drill |
+| Real integrations and delivery | | No real Supabase project (before S9); CI result not checked for the pushed commits; the image was built locally |
+| User interface | N/A: no screens until S7 | |
