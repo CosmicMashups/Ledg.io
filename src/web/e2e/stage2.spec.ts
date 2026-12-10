@@ -29,6 +29,7 @@ async function stub(page: Page, { admin = false, roles = ['preparer'], factor = 
     const path = new URL(route.request().url()).pathname
     if (path === '/api/me') return known ? route.fulfill({ json: { id: 'm1', isAdmin: admin, entities: [{ legalEntityId: 'e1', roles }] } }) : route.fulfill({ status: 403 })
     if (path === '/api/entities') return route.fulfill({ json: [{ id: 'e1', legalName: 'Example Trading Company' }] })
+    if (path.endsWith('/accounts')) return route.fulfill({ json: [] })
     return route.fulfill({ json: [{ id: 'p1', fiscalYear: 2026, startDate: '2026-01-01', endDate: '2099-12-31', status: 'open' }] })
   })
 }

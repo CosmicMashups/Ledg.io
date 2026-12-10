@@ -1,11 +1,15 @@
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router'
 import { Toaster } from 'sonner'
 import { useSession } from '@/auth/session'
+import { CodeDialog } from '@/auth/CodeDialog'
 import { SignIn } from '@/auth/SignIn'
 import { CompanyProvider } from '@/frame/company'
 import { Frame } from '@/frame/Frame'
 import { returnPath } from '@/lib/returnPath'
+import { Accounts } from '@/pages/Accounts'
 import { ChangePassword, NotBuilt } from '@/pages/pages'
+import { Periods } from '@/pages/Periods'
+import { Settings } from '@/pages/settings/Settings'
 
 export function App() {
   const { session } = useSession()
@@ -21,14 +25,15 @@ export function App() {
   return (
     <CompanyProvider userId={me.id}>
       <Toaster position="bottom-right" />
+      <CodeDialog />
       <Routes>
         <Route element={<Frame isAdmin={me.isAdmin} email={email} />}>
           <Route index element={<NotBuilt title="Overview" />} />
           <Route path="journals" element={<NotBuilt title="Journals" />} />
-          <Route path="accounts" element={<NotBuilt title="Accounts" />} />
+          <Route path="accounts" element={<Accounts isAdmin={me.isAdmin} />} />
           <Route path="reports" element={<NotBuilt title="Reports" />} />
-          <Route path="periods" element={<NotBuilt title="Periods" />} />
-          {me.isAdmin && <Route path="settings" element={<NotBuilt title="Settings" />} />}
+          <Route path="periods" element={<Periods isAdmin={me.isAdmin} />} />
+          {me.isAdmin && <Route path="settings/:tab?" element={<Settings selfId={me.id} />} />}
           <Route path="password" element={<ChangePassword />} />
           <Route path="*" element={<NotBuilt title="Page not found" />} />
         </Route>

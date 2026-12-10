@@ -1,0 +1,126 @@
+// Shared shapes of the setup screens: a list with a form panel beside it, tables and plain fields.
+import { type ReactNode, type SelectHTMLAttributes, useCallback, useEffect, useRef, useState } from 'react'
+import { Form } from 'react-aria-components'
+import { Button, Problem } from './controls'
+
+export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h1>{title}</h1>
+      {children}
+    </div>
+  )
+}
+
+/** The panel sits beside the list on wide screens and above it on narrow ones. */
+export function Split({ children, panel }: { children: ReactNode; panel?: ReactNode }) {
+  return (
+    <div className="mt-4 flex flex-col-reverse gap-6 xl:flex-row xl:items-start">
+      <div className="min-w-0 flex-1">{children}</div>
+      {panel}
+    </div>
+  )
+}
+
+/** A form beside the list. Focus goes in when it opens and back to where it was when it closes. */
+export function Panel({ title, action, onSave, onClose, children }: {
+  title: string
+  action: string
+  /** Returns a problem to show, or nothing when it is saved. */
+  onSave: (values: FormData) => Promise<string | void>
+  onClose: () => void
+  children: ReactNode
+}) {
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+  const box = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const from = document.activeElement as HTMLElement | null
+    box.current?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus()
+    box.current?.scrollIntoView({ block: 'nearest' })
+    return () => { if (from?.isConnected) from.focus() }
+  }, [])
+  return (
+    <aside ref={box} aria-label={title} onKeyDown={(e) => e.key === 'Escape' && onClose()}
+      className="w-full shrink-0 rounded-[6px] border border-line bg-panel p-4 xl:sticky xl:top-4 xl:w-80">
+      <Form className="flex flex-col gap-4" onSubmit={async (e) => {
+        e.preventDefault()
+        const values = new FormData(e.currentTarget)
+        setBusy(true)
+        setProblem('')
+        const wrong = await onSave(values).catch(() => 'That was not saved. Check your connection and try again.')
+        setBusy(false)
+        if (wrong) setProblem(wrong)
+      }}>
+        <h2>{title}</h2>
+        <Problem>{problem}</Problem>
+        {children}
+        <div className="flex gap-2">
+          <Button type="submit" isPending={busy}>{action}</Button>
+          <Button variant="quiet" onPress={onClose}>Cancel</Button>
+        </div>
+      </Form>
+    </aside>
+  )
+}
+
+export function Table({ label, head, children }: { label: string; head: string[]; children: ReactNode }) {
+  return (
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
+      <table className="w-full border-collapse text-left [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-2 [&_td]:align-top [&_th]:px-2 [&_th]:py-2">
+        <thead>
+          <tr className="border-b-2 border-brass">
+            {head.map((h) => <th key={h} scope="col" className="font-semibold whitespace-nowrap">{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  )
+}
+
+export function Select({ label, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+  return (
+    <label className="flex flex-col gap-1 font-medium">
+      {label}
+      <select {...props} className="min-h-9 pointer-coarse:min-h-11 w-full rounded-[4px] border border-field bg-page px-2 font-normal">{children}</select>
+    </label>
+  )
+}
+
+export function Check({ label, ...props }: { label: string; name: string; defaultChecked?: boolean }) {
+  return (
+    <label className="flex min-h-6 pointer-coarse:min-h-11 items-center gap-2">
+      <input type="checkbox" {...props} className="size-4 accent-primary" />
+      {label}
+    </label>
+  )
+}
+
+/** Reads from the server, keeping the last answer while reading again. */
+export function useLoad<T>(read: () => Promise<{ data?: T }>, key: string) {
+  const [state, setState] = useState<{ key: string; data?: T; failed?: boolean }>({ key })
+  const [round, setRound] = useState(0)
+  const reader = useRef(read)
+  reader.current = read
+  useEffect(() => {
+    let stale = false
+    reader.current().then(
+      ({ data }) => { if (!stale) setState({ key, data, failed: data === undefined }) },
+      () => { if (!stale) setState({ key, failed: true }) })
+    return () => { stale = true }
+  }, [key, round])
+  const reload = useCallback(() => setRound((r) => r + 1), [])
+  const current = state.key === key ? state : undefined
+  return { data: current?.data, failed: !!current?.failed, reload }
+}
+
+export function Loading({ failed, what, retry }: { failed: boolean; what: string; retry: () => void }) {
+  if (!failed) return <p role="status" className="text-muted">Loading {what}.</p>
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <Problem>{`The ${what} could not be loaded.`}</Problem>
+      <Button variant="quiet" onPress={retry}>Try again</Button>
+    </div>
+  )
+}

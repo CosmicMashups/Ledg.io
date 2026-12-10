@@ -58,3 +58,23 @@ Tests: `src/web/src/**/*.test.ts` (`npm test`), `src/web/e2e/stage2.spec.ts` (`n
 Checked by the owner on 2026-12-10 against the real identity project: sign-in, authenticator setup and reaching the app.
 Not yet checked: a screen reader.
 The dialog that asks for a code again before a protected action comes with the first such action (stage 3).
+
+## Stage 3: company, fiscal years, accounts, users and roles
+
+Tests: `tests/Ledg.Api.Tests/SetupApiTests.cs`, `src/web/src/lib/accounts.test.ts`, `src/web/e2e/stage3.spec.ts`
+(browser tests stand in the identity project and the API).
+
+| Id | Rule | Cases covered |
+|---|---|---|
+| S3-1 | The account list gives the description, so an edit does not erase it | |
+| S3-2 | An administrator with an old code is told to give it again | users, members, account create; others only refused |
+| S3-3 | Accounts list under their parents | missing parent; search by code or name |
+| S3-4 | A parent has the same type and is not the account or one under it | |
+| S3-5 | The next fiscal year follows the last | none yet; mid-year end |
+| S3-6, S3-7 | A protected action asks for the code in place | same body and key resent; cancel saves nothing and keeps the form |
+| S3-8 | An edit keeps parent and description; a refusal shows in the panel | Escape returns focus |
+| S3-9 | An import is checked before it is saved | bad lines listed |
+| S3-10 | Users are added by ID; roles save as ticked | an email is refused as an ID |
+| S3-11 | Setup screens at 1440, 768 and 375, light and dark | no serious automated findings; no sideways scroll |
+
+Not yet checked: these screens against the real server and identity project; a screen reader.

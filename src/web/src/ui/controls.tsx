@@ -23,5 +23,5 @@ export function Field({ label, hint, input, error, ...props }: TextFieldProps & 
 
 /** A problem with the whole form or screen, announced when it appears. */
 export function Problem({ children }: { children?: string }) {
-  return <div role="alert" className="text-error font-medium">{children}</div>
+  return <div role="alert" className="text-error font-medium empty:sr-only">{children}</div>
 }

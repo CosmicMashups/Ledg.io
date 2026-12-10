@@ -1,0 +1,58 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { useSession } from '@/auth/session'
+import { useCompany } from '@/frame/company'
+import { capital, nextFiscalYearStart } from '@/lib/accounts'
+import { showDate, today } from '@/lib/dates'
+import { problemText } from '@/lib/problem'
+import { Button, Field } from '@/ui/controls'
+import { Loading, PageHead, Panel, Split, Table, useLoad } from '@/ui/layout'
+import { useTitle } from './pages'
+
+export function Periods({ isAdmin }: { isAdmin: boolean }) {
+  useTitle('Periods')
+  const { api } = useSession()
+  const { company, reload: reloadFrame } = useCompany()
+  const entityId = company?.id ?? ''
+  const periods = useLoad(async () => (entityId ? api.GET('/api/entities/{entityId}/periods', { params: { path: { entityId } } }) : { data: [] }), entityId)
+  const [adding, setAdding] = useState(false)
+  const start = nextFiscalYearStart(periods.data ?? [], today())
+  const years = [...new Set(periods.data?.map((p) => Number(p.fiscalYear)))].sort((a, b) => b - a)
+
+  return (
+    <>
+      <PageHead title="Periods">
+        {isAdmin && company && periods.data && <Button onPress={() => setAdding(true)}>New fiscal year</Button>}
+      </PageHead>
+      <Split panel={adding && company && (
+        <Panel title="New fiscal year" action="Create fiscal year" onClose={() => setAdding(false)} onSave={async (v) => {
+          const { error, response } = await api.POST('/api/entities/{entityId}/fiscal-years', {
+            params: { path: { entityId } }, body: { fiscalYear: Number(v.get('year')), startDate: String(v.get('start')) },
+          })
+          if (!response.ok) return problemText(error, response.status)
+          setAdding(false)
+          periods.reload()
+          reloadFrame()
+          toast('Fiscal year created')
+        }}>
+          <Field label="Start date" name="start" type="date" isRequired defaultValue={start} hint="The first day of a month. It makes twelve monthly periods." />
+          <Field label="Fiscal year" name="year" type="number" isRequired defaultValue={start.slice(0, 4)} hint="The calendar year it starts or ends in." />
+        </Panel>
+      )}>
+        {!company ? <p>Add a company in Settings first.</p>
+          : !periods.data ? <Loading failed={periods.failed} what="periods" retry={periods.reload} />
+            : years.length === 0 ? <p>No fiscal year yet.{isAdmin && ' Create one so entries can be dated.'}</p>
+              : years.map((year) => (
+                <section key={year} className="mb-6">
+                  <h2 className="mb-1">Fiscal year {year}</h2>
+                  <Table label={`Periods of fiscal year ${year}`} head={['From', 'To', 'Status']}>
+                    {periods.data!.filter((p) => Number(p.fiscalYear) === year).map((p) => (
+                      <tr key={p.id}><td>{showDate(p.startDate)}</td><td>{showDate(p.endDate)}</td><td>{capital(p.status)}</td></tr>
+                    ))}
+                  </Table>
+                </section>
+              ))}
+      </Split>
+    </>
+  )
+}
