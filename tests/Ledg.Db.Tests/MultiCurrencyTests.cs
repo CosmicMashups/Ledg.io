@@ -105,7 +105,7 @@ public class MultiCurrencyDbTests
         var x = await _pg.SeedEntity("1b");
         Guid rounding;
         await using (var o = await _pg.Owner())
-            rounding = await _pg.Scalar<Guid>(o, "INSERT INTO gl.account(legal_entity_id, code, name) VALUES (@e,'9999','FX rounding') RETURNING id", ("e", x.Entity));
+            rounding = await _pg.Scalar<Guid>(o, "INSERT INTO gl.account(legal_entity_id, code, name, account_type) VALUES (@e,'9999','FX rounding','expense') RETURNING id", ("e", x.Entity));
         var rnd = new Random(2468);
         for (var i = 0; i < cases; i++)
         {

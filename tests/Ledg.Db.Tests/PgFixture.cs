@@ -106,8 +106,8 @@ public sealed class PgFixture : IAsyncLifetime
         var l = await Scalar<Guid>(c, "INSERT INTO gl.ledger(legal_entity_id, name, is_leading) VALUES (@e,'Leading',true) RETURNING id", ("e", e));
         var p = await Scalar<Guid>(c, "INSERT INTO gl.accounting_period(legal_entity_id, ledger_id, fiscal_year, start_date, end_date) VALUES (@e,@l,2026,@s::date,@d::date) RETURNING id",
             ("e", e), ("l", l), ("s", periodStart), ("d", periodEnd));
-        var cash = await Scalar<Guid>(c, "INSERT INTO gl.account(legal_entity_id, code, name) VALUES (@e,'1000','Cash') RETURNING id", ("e", e));
-        var rev = await Scalar<Guid>(c, "INSERT INTO gl.account(legal_entity_id, code, name) VALUES (@e,'4000','Revenue') RETURNING id", ("e", e));
+        var cash = await Scalar<Guid>(c, "INSERT INTO gl.account(legal_entity_id, code, name, account_type) VALUES (@e,'1000','Cash','asset') RETURNING id", ("e", e));
+        var rev = await Scalar<Guid>(c, "INSERT INTO gl.account(legal_entity_id, code, name, account_type) VALUES (@e,'4000','Revenue','revenue') RETURNING id", ("e", e));
         return new Ctx(e, l, p, cash, rev);
     }
 
