@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/auth/session'
 import { NoCompany, useCompany } from '@/frame/company'
+import { rolesIn } from '@/lib/access'
 import { capital, nextFiscalYearStart } from '@/lib/accounts'
 import { showDate, today } from '@/lib/dates'
 import { problemText } from '@/lib/problem'
 import { Button, Field } from '@/ui/controls'
 import { Loading, PageHead, Panel, Split, Table, useLoad } from '@/ui/layout'
 import { useTitle } from './pages'
+import { Closing, type Ask } from './Closing'
 
 export function Periods({ isAdmin }: { isAdmin: boolean }) {
   useTitle('Periods')
@@ -16,6 +18,9 @@ export function Periods({ isAdmin }: { isAdmin: boolean }) {
   const entityId = company?.id ?? ''
   const periods = useLoad(async () => (entityId ? api.GET('/api/entities/{entityId}/periods', { params: { path: { entityId } } }) : { data: [] }), entityId)
   const [adding, setAdding] = useState(false)
+  const [ask, setAsk] = useState<Ask>()
+  const me = useLoad(() => api.GET('/api/me'), 'me')
+  const approves = !!me.data && rolesIn(me.data, entityId).includes('approver')
   const start = nextFiscalYearStart(periods.data ?? [], today())
   const years = [...new Set(periods.data?.map((p) => Number(p.fiscalYear)))].sort((a, b) => b - a)
 
@@ -24,6 +29,7 @@ export function Periods({ isAdmin }: { isAdmin: boolean }) {
       <PageHead title="Periods">
         {isAdmin && company && periods.data && <Button onPress={() => setAdding(true)}>New fiscal year</Button>}
       </PageHead>
+      {company && <Closing key={entityId} ask={ask} done={() => setAsk(undefined)} changed={() => { periods.reload(); reloadFrame() }} />}
       <Split panel={adding && company && (
         <Panel title="New fiscal year" action="Create fiscal year" onClose={() => setAdding(false)} onSave={async (v) => {
           const { error, response } = await api.POST('/api/entities/{entityId}/fiscal-years', {
@@ -45,9 +51,14 @@ export function Periods({ isAdmin }: { isAdmin: boolean }) {
               : [periods.failed && <Loading key="failed" failed what="periods" retry={periods.reload} />, ...years.map((year) => (
                 <section key={year} className="mb-6">
                   <h2 className="mb-1">Fiscal year {year}</h2>
-                  <Table label={`Periods of fiscal year ${year}`} head={['From', 'To', 'Status']}>
+                  <Table label={`Periods of fiscal year ${year}`} head={approves ? ['From', 'To', 'Status', 'Action'] : ['From', 'To', 'Status']}>
                     {periods.data!.filter((p) => Number(p.fiscalYear) === year).map((p) => (
-                      <tr key={p.id}><td>{showDate(p.startDate)}</td><td>{showDate(p.endDate)}</td><td>{capital(p.status)}</td></tr>
+                      <tr key={p.id}><td>{showDate(p.startDate)}</td><td>{showDate(p.endDate)}</td><td>{capital(p.status)}</td>
+                          {approves && <td>
+                            {p.status === 'open' && <Button variant="quiet" onPress={() => setAsk({ what: 'close', period: p })}>Close</Button>}
+                            {p.status === 'closed' && <Button variant="quiet" onPress={() => setAsk({ what: 'reopen', period: p })}>Reopen</Button>}
+                          </td>}
+                        </tr>
                     ))}
                   </Table>
                 </section>

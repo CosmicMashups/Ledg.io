@@ -4,12 +4,11 @@ import { useSession } from '@/auth/session'
 import { NoCompany, useCompany } from '@/frame/company'
 import { rolesIn } from '@/lib/access'
 import { showDate, today } from '@/lib/dates'
-import { formatAmount, parseDate } from '@/lib/journal'
+import { parseDate } from '@/lib/journal'
+import { money } from '@/lib/money'
 import { Button, Field } from '@/ui/controls'
 import { Loading, PageHead, Select, Table, useLoad } from '@/ui/layout'
 import { useTitle } from '../pages'
-
-export const money = (amount: number | string) => formatAmount(BigInt(Math.round(Number(amount) * 10000)))
 
 export function JournalList() {
   useTitle('Journals')
@@ -53,7 +52,7 @@ export function JournalList() {
               : total === 0 ? <p role="status">{Object.values(filter).some((v) => typeof v === 'string' && v) ? 'No journal matches.' : 'No journals yet.'}</p>
                 : (
                   <>
-                    <Table label="Journals" head={['Date', 'Number', 'Description', `Amount (${company.functionalCurrency})`, 'Status']}>
+                    <Table label="Journals" figures={[3]} head={['Date', 'Number', 'Description', `Amount (${company.functionalCurrency})`, 'Status']}>
                       {list.data.journals.map((j) => (
                         <tr key={j.id}>
                           <td className="whitespace-nowrap">{showDate(j.accountingDate)}</td>

@@ -1,8 +1,23 @@
 // Shared shapes of the setup screens: a list with a form panel beside it, tables and plain fields.
 import { type ReactNode, type SelectHTMLAttributes, useCallback, useEffect, useRef, useState } from 'react'
 import { Form } from 'react-aria-components'
+import { NavLink } from 'react-router'
 import { Button, Problem } from './controls'
 import { enter, gsap, leave, reduced, useGSAP } from './motion'
+
+/** Links to the parts of one screen, each with its own address. */
+export function Tabs({ label, base, tabs }: { label: string; base: string; tabs: string[][] }) {
+  return (
+    <nav aria-label={label} className="mt-3 flex flex-wrap gap-1 border-b border-line">
+      {tabs.map(([id, text]) => (
+        <NavLink key={id} to={`${base}/${id}`} className={({ isActive }) =>
+          `flex min-h-9 pointer-coarse:min-h-11 items-center border-b-2 px-3 ${isActive ? 'border-brass font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>
+          {text}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
 
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -85,7 +100,7 @@ export function Panel({ title, action, onSave, onClose, children }: {
   )
 }
 
-export function Table({ label, head, children }: { label: string; head: string[]; children: ReactNode }) {
+export function Table({ label, head, figures = [], children }: { label: string; head: string[]; /** Columns of amounts, headed on the right. */ figures?: number[]; children: ReactNode }) {
   const body = useRef<HTMLTableSectionElement>(null)
   const seen = useRef<Set<string>>(undefined)
   useGSAP(() => {
@@ -103,7 +118,7 @@ export function Table({ label, head, children }: { label: string; head: string[]
       <table className="w-full border-collapse text-left [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-2 [&_td]:align-top [&_th]:px-2 [&_th]:py-2">
         <thead>
           <tr className="border-b-2 border-brass">
-            {head.map((h) => <th key={h} scope="col" className="font-semibold whitespace-nowrap">{h}</th>)}
+            {head.map((h, i) => <th key={h} scope="col" className={`font-semibold whitespace-nowrap ${figures.includes(i) ? 'text-right' : ''}`}>{h}</th>)}
           </tr>
         </thead>
         <tbody ref={body}>{children}</tbody>

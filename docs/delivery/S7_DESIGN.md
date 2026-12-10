@@ -67,6 +67,10 @@ Input to S7, alongside `S7_HANDOFF.md`. Approved by the owner on 2026-12-10. No 
 - Foreign currency: Currency and Rate columns show on demand, and by themselves for a draft that has foreign lines.
 - Journals: one list, drafts first, with status, date and search filters.
 
+## Stage 5 choices (owner, 2026-12-10)
+- Overview: two columns, work on the left, period and totals on the right; one column on narrow screens.
+- Reports: tabs, each with its own address (Trial balance, General ledger, Changes since close, Books, Verify books).
+
 ## Components
 - shadcn/ui on React Aria, with Tailwind, restyled to the tokens above.
 - The React Aria base is recent: try the account picker and date field first, including typing and paste.

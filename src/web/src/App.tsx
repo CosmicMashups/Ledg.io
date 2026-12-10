@@ -10,7 +10,9 @@ import { Accounts } from '@/pages/Accounts'
 import { JournalPage } from '@/pages/journals/Journal'
 import { JournalList } from '@/pages/journals/List'
 import { ChangePassword, NotBuilt } from '@/pages/pages'
+import { Overview } from '@/pages/Overview'
 import { Periods } from '@/pages/Periods'
+import { Reports } from '@/pages/reports/Reports'
 import { Settings } from '@/pages/settings/Settings'
 
 export function App() {
@@ -30,12 +32,12 @@ export function App() {
       <CodeDialog />
       <Routes>
         <Route element={<Frame email={email} />}>
-          <Route index element={<NotBuilt title="Overview" />} />
+          <Route index element={<Overview />} />
           <Route path="journals" element={<JournalList />} />
           <Route path="journals/new" element={<JournalPage key="new" />} />
           <Route path="journals/:id" element={<JournalPage />} />
           <Route path="accounts" element={<Accounts isAdmin={me.isAdmin} />} />
-          <Route path="reports" element={<NotBuilt title="Reports" />} />
+          <Route path="reports/:tab?" element={<Reports />} />
           <Route path="periods" element={<Periods isAdmin={me.isAdmin} />} />
           <Route path="settings/:tab?" element={<Settings selfId={me.id} isAdmin={me.isAdmin} />} />
           <Route path="password" element={<ChangePassword />} />

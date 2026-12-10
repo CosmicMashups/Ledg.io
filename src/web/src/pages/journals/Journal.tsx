@@ -15,6 +15,7 @@ import { Confirm } from '@/ui/confirm'
 import { Loading, useLoad } from '@/ui/layout'
 import { useTitle } from '../pages'
 import { AccountPicker } from './AccountPicker'
+import { Documents } from './Documents'
 import { copyKey, dropCopy, type Entry, readCopy, same, writeCopy } from './localCopy'
 
 type Saved = components['schemas']['Journal']
@@ -338,6 +339,10 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
         </table>
       </div>
       {editable && <Button variant="quiet" className="self-start" onPress={() => addAfter(entry.lines.length - 1)}>Add line</Button>}
+      {(saved || editable) && (
+        <Documents files={saved?.attachments ?? []} canAdd={writes} canRemove={editable}
+          ready={async () => (editable && (dirty || !saved) ? save() : saved?.id)} done={arrive} />
+      )}
       {!!saved?.references.length && (
         <section>
           <h2>References</h2>

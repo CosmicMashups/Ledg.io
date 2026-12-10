@@ -118,3 +118,26 @@ Tests: `src/web/src/lib/journal.test.ts` and `src/web/e2e/stage4.spec.ts` (API a
 
 Not yet checked: these screens against the real server and identity project; a screen reader.
 Not tested: switching company with unsaved work asks first; the code dialog naming the action and company; the closing-tab warning; the 7-day expiry of local copies.
+
+## Stage 5: overview, period close, reports, documents
+
+Tests: `src/web/e2e/stage5.spec.ts` (API, identity project and storage stubbed).
+
+| Rule | What must hold | Notes |
+|---|---|---|
+| S5-1 | The overview shows drafts, recent postings, whether the trial balance balances, and totals in natural sign | |
+| S5-2 | Drafts in a period are shown before a close is offered | |
+| S5-3 | Close confirms the company and offers the digest; reopen needs a reason and a key | |
+| S5-4 | Only an approver is offered close and reopen | |
+| S5-5 | Trial balance drills to the ledger, ledger to the journal | |
+| S5-6 | Exports are fetched signed in and saved as files | trial balance CSV only |
+| S5-7 | Verify names what is intact and what is not | |
+| S5-8 | A document is declared with its hash, uploaded, then completed | |
+| S5-9 | A failed upload says so and the entry can be removed | |
+| S5-10 | Light and dark: no serious accessibility findings, no sideways page scroll | |
+| S5-11 | Removing a document saves unsaved edits first | |
+| S5-12 | A refused document on a new journal lands on the saved draft | |
+
+Not yet checked: these screens against the real server, identity project and storage; a screen reader.
+Not tested: document download and drop; HTML and PDF export; the book exports; changes since close with a recorded close.
+
