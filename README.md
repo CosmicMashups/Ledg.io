@@ -1,5 +1,5 @@
 # Ledg
-From-scratch ASP.NET Core API + worker (one container) over PostgreSQL. See [`docs/`](docs/README.md) for plan, architecture, decisions, POC results and the Phase 1 slice plan.
+From-scratch ASP.NET Core API over PostgreSQL, one container. A background worker is planned but does not exist yet. See [`docs/`](docs/README.md) for plan, architecture, decisions, POC results and the Phase 1 slice plan.
 
 - `db/migrations/` forward-only SQL; embedded in `Ledg.Migrations`; `dotnet Ledg.Api.dll migrate` applies them (env `LEDG_MIGRATOR_CONNECTION`).
 - The application role `ledg_app` is created NOLOGIN by migration 0001; provisioning enables login and sets its password from a secret.
