@@ -50,11 +50,11 @@ public static class Db
             await tx.CommitAsync(CancellationToken.None);   // deferred balance checks run here
             return result;
         }
-        catch (PostgresException e) when (e.SqlState.StartsWith("P000") || e.SqlState.StartsWith("23"))
+        catch (PostgresException e) when (e.SqlState.StartsWith("P00") || e.SqlState.StartsWith("23"))
         {
-            // P000x are ledger rules; 23xxx are constraint violations, whose detail is not returned.
-            var detail = e.SqlState.StartsWith("P000") ? e.MessageText : "The change conflicts with existing data or rules.";
-            return Results.Problem(detail, statusCode: 409, title: e.SqlState);
+            // P00xx are ledger rules; 23xxx are constraint violations, whose detail is not returned.
+            var detail = e.SqlState.StartsWith("P00") ? e.MessageText : "The change conflicts with existing data or rules.";
+            return Results.Problem(detail, statusCode: e.SqlState == "P0009" ? 403 : 409, title: Title(e));
         }
         catch (PostgresException e) when (e.SqlState.StartsWith("22"))
         {
@@ -65,6 +65,24 @@ public static class Db
             return Results.Problem("The request collided with another and was not applied. Send it again.", statusCode: 503, title: e.SqlState);
         }
     }
+
+    /// <summary>A stable name a client can act on.</summary>
+    private static string Title(PostgresException e) => e.SqlState switch
+    {
+        "P0001" => "ledger_rule",
+        "P0002" => "period_not_open",
+        "P0003" => "drafts_in_period",
+        "P0007" => "account_not_postable",
+        "P0009" => "maker_checker",
+        "P0010" => "unbalanced",
+        "P0011" => "stale_version",
+        "P0012" => "no_period",
+        PostgresErrorCodes.UniqueViolation when e.ConstraintName == "uq_journal_source_key" => "duplicate_source",
+        PostgresErrorCodes.UniqueViolation when e.ConstraintName == "uq_one_reversal" => "already_reversed",
+        PostgresErrorCodes.UniqueViolation => "duplicate",
+        PostgresErrorCodes.ForeignKeyViolation => "invalid_reference",
+        _ => e.SqlState,
+    };
 
     private static async Task<IResult> Replay(HttpContext http, NpgsqlConnection conn, NpgsqlTransaction tx, Guid actor, RequestKey request)
     {

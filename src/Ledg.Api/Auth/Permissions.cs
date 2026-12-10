@@ -4,7 +4,7 @@ using Npgsql;
 
 namespace Ledg.Api.Auth;
 
-public enum LedgerAction { Read, DiscardDraft, Post, Reverse, ClosePeriod, ReopenPeriod }
+public enum LedgerAction { Read, Draft, DiscardDraft, Post, Reverse, ClosePeriod, ReopenPeriod }
 
 public sealed record LedgUser(Guid Id, bool IsAdmin, IReadOnlyDictionary<Guid, IReadOnlySet<string>> Roles);
 
@@ -14,6 +14,7 @@ public static class Permissions
     private static readonly Dictionary<LedgerAction, string[]> Allowed = new()
     {
         [LedgerAction.Read] = new[] { "viewer", "preparer", "approver" },
+        [LedgerAction.Draft] = new[] { "preparer", "approver" },
         [LedgerAction.DiscardDraft] = new[] { "preparer", "approver" },
         [LedgerAction.Post] = new[] { "approver" },
         [LedgerAction.Reverse] = new[] { "approver" },

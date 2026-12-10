@@ -11,6 +11,7 @@ public sealed record AccountChange(string Name, bool? IsActive, [property: JsonR
 public sealed record NewFiscalYear(int? FiscalYear, DateOnly? StartDate);
 public sealed record NewUser(string Subject, string? Email);
 public sealed record DisabledChange(bool? Disabled);
+public sealed record EntitySettings(bool? MakerChecker);
 
 public static class ConfigEndpoints
 {
@@ -24,7 +25,7 @@ public static class ConfigEndpoints
         {
             if (await Caller(http, ct) is not { } user) return Results.StatusCode(403);
             return Results.Ok(await Db.Query(Source(http),
-                "SELECT id, name AS \"legalName\", trade_name AS \"tradeName\", functional_currency AS \"functionalCurrency\" FROM gl.legal_entity WHERE @all OR id = ANY(@ids) ORDER BY name",
+                "SELECT id, name AS \"legalName\", trade_name AS \"tradeName\", functional_currency AS \"functionalCurrency\", maker_checker AS \"makerChecker\" FROM gl.legal_entity WHERE @all OR id = ANY(@ids) ORDER BY name",
                 ct, ("all", user.IsAdmin), ("ids", user.Roles.Keys.ToArray())));
         });
 
@@ -36,6 +37,13 @@ public static class ConfigEndpoints
         }, requireKey: true));
 
         var entity = api.MapGroup("/entities/{entityId:guid}");
+
+        entity.MapPut("/settings", (Guid entityId, EntitySettings body, HttpContext http, CancellationToken ct) => Admin(http, ct, async (c, tx) =>
+        {
+            if (body.MakerChecker is null) return Results.Problem("makerChecker is required.", statusCode: 400);
+            await using var cmd = Db.Command(c, tx, "UPDATE gl.legal_entity SET maker_checker = @m WHERE id = @e", ("m", body.MakerChecker), ("e", entityId));
+            return await cmd.ExecuteNonQueryAsync(ct) == 0 ? Results.NotFound() : Results.Ok();
+        }));
 
         entity.MapGet("/accounts", (Guid entityId, HttpContext http, CancellationToken ct) => Reader(http, entityId, ct,
             "SELECT id, code, name, account_type AS \"accountType\", normal_balance AS \"normalBalance\", is_contra AS \"isContra\", parent_id AS \"parentId\", is_active AS \"isActive\" FROM gl.account WHERE legal_entity_id = @e ORDER BY code"));
