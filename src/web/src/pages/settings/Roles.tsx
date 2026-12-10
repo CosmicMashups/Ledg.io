@@ -1,0 +1,68 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { useSession } from '@/auth/session'
+import { NoCompany, useCompany } from '@/frame/company'
+import { capital } from '@/lib/accounts'
+import { problemText } from '@/lib/problem'
+import { Problem } from '@/ui/controls'
+import { Loading, Table, useLoad } from '@/ui/layout'
+
+const roles = ['viewer', 'preparer', 'approver']
+
+export function Roles() {
+  const { api } = useSession()
+  const { company } = useCompany()
+  const entityId = company?.id ?? ''
+  const users = useLoad(() => api.GET('/api/users'), 'users')
+  const members = useLoad(async () => (entityId ? api.GET('/api/entities/{entityId}/members', { params: { path: { entityId } } }) : { data: [] }), entityId)
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState('')
+
+  if (!company) return <NoCompany>Add a company first.</NoCompany>
+  if (!users.data || !members.data)
+    return <Loading failed={users.failed || members.failed} what="roles" retry={() => { users.reload(); members.reload() }} />
+
+  const toggle = async (userId: string, role: string, has: boolean) => {
+    setProblem('')
+    setBusy(userId + role)
+    const params = { path: { entityId, userId, role } }
+    try {
+      const { error, response } = has
+        ? await api.DELETE('/api/entities/{entityId}/members/{userId}/{role}', { params })
+        : await api.PUT('/api/entities/{entityId}/members/{userId}/{role}', { params })
+      if (response.ok) toast.success(has ? 'Role removed' : 'Role given')
+      else setProblem(problemText(error, response.status))
+    } catch {
+      setProblem(problemText(undefined))
+    }
+    members.reload()
+    setBusy('')
+  }
+
+  const retry = () => { users.reload(); members.reload() }
+  return (
+    <>
+      {(users.failed || members.failed) && <Loading failed what="roles" retry={retry} />}
+      <p className="text-muted mb-3">Roles in {company.legalName}. A viewer reads, a preparer writes drafts, an approver posts. A change is saved at once.</p>
+      <Problem>{problem}</Problem>
+      <Table label="Roles" head={['User', ...roles.map(capital)]}>
+        {users.data.filter((u) => !u.isDisabled).map((u) => (
+          <tr key={u.id}>
+            <td className="break-all">{u.email || u.subject}</td>
+            {roles.map((role) => {
+              const has = members.data!.some((m) => m.userId === u.id && m.role === role)
+              return (
+                <td key={role}>
+                  <label className="flex min-h-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center">
+                    <input type="checkbox" className="size-4 accent-primary" aria-label={`${capital(role)}: ${u.email || u.subject}`}
+                      checked={has} disabled={busy === u.id + role} onChange={() => toggle(u.id, role, has)} />
+                  </label>
+                </td>
+              )
+            })}
+          </tr>
+        ))}
+      </Table>
+    </>
+  )
+}

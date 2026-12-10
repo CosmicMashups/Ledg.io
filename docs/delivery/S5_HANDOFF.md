@@ -5,7 +5,7 @@ S0-S4 built (S0 has no staging deploy). No S5 code exists.
 
 ## Read first
 `PHASE1_SLICE_PLAN.md` (S5, E6, E7), `S4_RULE_MATRIX.md`, `docs/product/PLAN.md` FR-GL-027..035 and NFR-PERF,
-`ledg-poc/results/POC-3.md`, and `.claude/skills/system-planning-skill/references/TEST_COVERAGE.md` and
+`ledg-poc/results/POC-3.md`, and `.claude/skills/system-planning-skill/references/delivery/TEST_COVERAGE.md` and
 `DELIVERY_AND_HANDOVER.md` (local, not in git). `docs/private/DEVELOPER_GUIDE.md` is local too.
 
 ## Scope

@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+/* Every colour in the app is one of these. src/theme.test.ts measures them. */
+:root {
+  color-scheme: light;
+  --page: #ffffff;
+  --panel: #f4f6f5;
+  --ground: #eef0ef;
+  --series-a: #2f5d50;
+  --series-b: #a67f33;
+  --ink: #1b1f1d;
+  --muted: #4d5551;
+  --line: #dfe3e1;
+  --field: #6b716e;
+  --primary: #1f3d36;
+  --primary-hover: #17302a;
+  --on-primary: #f3efe4;
+  --side: #1f3d36;
+  --side-hover: #2b4f46;
+  --on-side: #f3efe4;
+  --here: #e8c77d;
+  --brass: #b08a3e;
+  --info: #1d4e89;
+  --warn: #a8480a;
+  --error: #b3261e;
+  --focus: #1d4e89;
+  --focus-side: #e8c77d;
+  --label: #f3efe4;
+  --label-ink: #1f3d36;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #111816;
+  --panel: #18211e;
+  --ground: #0b100f;
+  --series-a: #5fa28c;
+  --series-b: #c9a24e;
+  --ink: #e8e6de;
+  --muted: #a3aca6;
+  --line: #2a3531;
+  --field: #7d8883;
+  --primary: #2f5d50;
+  --primary-hover: #3a6b5c;
+  --brass: #c9a24e;
+  --info: #8fb4ff;
+  --warn: #f0955a;
+  --error: #ff8a80;
+  --focus: #8fb4ff;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-ground: var(--ground);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-side: var(--side);
+  --color-side-hover: var(--side-hover);
+  --color-on-side: var(--on-side);
+  --color-here: var(--here);
+  --color-brass: var(--brass);
+  --color-info: var(--info);
+  --color-warn: var(--warn);
+  --color-error: var(--error);
+  --color-focus: var(--focus);
+  --color-focus-side: var(--focus-side);
+  --color-label: var(--label);
+  --color-label-ink: var(--label-ink);
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-logo: "Fraunces", Georgia, serif;
+  --font-tagline: "Newsreader", Georgia, serif;
+}
+
+@layer base {
+  /* the browser's own file button, dressed as a quiet button */
+  input[type=file]::file-selector-button { font: inherit; font-weight: 500; color: var(--ink); background: transparent; border: 1px solid var(--field); border-radius: 4px; min-height: 2.25rem; padding: 0 1rem; margin-right: 0.75rem; cursor: pointer; }
+  input[type=file]::file-selector-button:hover { background: var(--panel); }
+  @media (pointer: coarse) { input[type=file]::file-selector-button { min-height: 2.75rem; } }
+  /* a link standing on its own is as easy to hit as a button; display only, so it still reads as a link */
+  a.underline { display: inline-flex; align-items: center; min-height: 1.5rem; min-width: 1.5rem; }
+  @media (pointer: coarse) { a.underline { min-height: 2.75rem; min-width: 2.75rem; } }
+  /* the page makes room for the open pane instead of hiding under it */
+  @media (min-width: 64rem) { main:has([data-pane]) { padding-right: 26rem !important; } }
+  body { background: var(--ground); color: var(--ink); font-family: var(--font-sans); font-size: 0.9375rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  h1 { font-size: 1.375rem; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+  h2 { font-size: 1.0625rem; font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  ::selection { background: var(--primary); color: var(--on-primary); }
+  input { caret-color: var(--ink); }
+  a { text-underline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+}

@@ -60,8 +60,7 @@ source connected, frozen at posting. A correction copies them; the source key st
 - Rounding translated amounts to 2 places is a placeholder.
 
 ## Known limits
-- `GET` returns lines as `txnDebit`/`funcDebit`, while input uses `debit`/`credit`: a client cannot send a read
-  draft straight back. Decide with the S7 client.
+- Resolved in S7: `GET` returns lines as `debit`/`credit`, the same names input uses.
 - Discarding a draft does not check its version.
 - The application role can still insert a draft directly (existing tests rely on it), which skips the
   `create_draft` audit row. The API never does. Revoking the grant is possible.

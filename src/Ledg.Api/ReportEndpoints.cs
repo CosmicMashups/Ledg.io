@@ -13,10 +13,11 @@ public static class ReportEndpoints
     // shown as "unclosed earnings" because year-end close is not built.
     private const string ProfitAndLoss = "a.account_type IN ('revenue','expense')";
     private const int MaxPageSize = 500, DefaultExportRows = 20_000;
+    private static readonly string[] AccountTypes = ["asset", "liability", "equity", "revenue", "expense"];
 
     private sealed record Ledger(NpgsqlDataSource Db, Guid Entity, Guid Id, string Name, string? RegistrationNo, string Currency, long Head,
         string? Address, string? Tin, bool? VatRegistered, string User);
-    private sealed record Balance(Guid AccountId, string Code, string Name, bool IsProfitAndLoss, decimal Prior, decimal Opening, decimal Debit, decimal Credit);
+    private sealed record Balance(Guid AccountId, string Code, string Name, string AccountType, bool IsProfitAndLoss, decimal Prior, decimal Opening, decimal Debit, decimal Credit);
 
     public static void MapReports(this WebApplication app)
     {
@@ -33,9 +34,11 @@ public static class ReportEndpoints
                     unclosedEarnings = unclosed,
                     rows = tb.Rows.Select(r => new
                     {
-                        accountId = r.AccountId, code = r.Code, name = r.Name,
+                        accountId = r.AccountId, code = r.Code, name = r.Name, accountType = r.AccountType,
                         openingBalance = r.Opening, debit = r.Debit, credit = r.Credit, closingBalance = r.Opening + r.Debit - r.Credit,
                     }),
+                    // closing balances, debit positive; unclosed earnings are shown apart
+                    totalsByType = AccountTypes.ToDictionary(t => t, t => tb.Rows.Where(r => r.AccountType == t).Sum(r => r.Opening + r.Debit - r.Credit)),
                     totals = new
                     {
                         openingBalance = tb.Rows.Sum(r => r.Opening) + unclosed,
@@ -182,7 +185,7 @@ public static class ReportEndpoints
         // asOf here is the audit chain's sequence: the trail also records drafts, configuration and access changes.
         // It names users and their roles, so like GET /members it needs the administrator with a recent second factor.
         reports.MapGet("/books/audit-trail", async (Guid entityId, DateOnly from, DateOnly to, long? asOf, string? format, HttpContext http, CancellationToken ct) =>
-            await ConfigEndpoints.AdminUser(http, ct) is null ? Results.StatusCode(403) : await Run(http, entityId, null, ct, async (ledger, _) =>
+            await ConfigEndpoints.AdminUser(http, ct) is null ? await ConfigEndpoints.Refused(http, ct) : await Run(http, entityId, null, ct, async (ledger, _) =>
             {
                 if (!ReportFile.Knows(format)) return BadFormat();
                 if (from > to) return Bad("from is after to.");
@@ -217,7 +220,7 @@ public static class ReportEndpoints
     private static int MaxRows(HttpContext http)
         => http.RequestServices.GetRequiredService<IConfiguration>().GetValue("LEDG_EXPORT_MAX_ROWS", DefaultExportRows);
 
-    private static (int Page, int Size, long Offset)? Paging(int? page, int? size)
+    internal static (int Page, int Size, long Offset)? Paging(int? page, int? size)
     {
         var (p, s) = (page ?? 1, size ?? 100);
         return p < 1 || s < 1 || s > MaxPageSize ? null : (p, s, (p - 1L) * s);
@@ -274,7 +277,7 @@ public static class ReportEndpoints
     {
         var rows = await Db.Query(ledger.Db,
             $"""
-            SELECT a.id, a.code, a.name, {ProfitAndLoss} AS pl, s.prior, s.year_to_date, s.debit, s.credit
+            SELECT a.id, a.code, a.name, a.account_type, {ProfitAndLoss} AS pl, s.prior, s.year_to_date, s.debit, s.credit
               FROM (SELECT account_id,
                            coalesce(sum(func_debit - func_credit) FILTER (WHERE accounting_date < @fy), 0) AS prior,
                            coalesce(sum(func_debit - func_credit) FILTER (WHERE accounting_date >= @fy AND accounting_date < @from), 0) AS year_to_date,
@@ -291,7 +294,7 @@ public static class ReportEndpoints
             var isProfitAndLoss = (bool)r["pl"]!;
             var prior = (decimal)r["prior"]!;
             var opening = (decimal)r["year_to_date"]! + (isProfitAndLoss ? 0 : prior);
-            return new Balance((Guid)r["id"]!, (string)r["code"]!, (string)r["name"]!, isProfitAndLoss, prior, opening, (decimal)r["debit"]!, (decimal)r["credit"]!);
+            return new Balance((Guid)r["id"]!, (string)r["code"]!, (string)r["name"]!, (string)r["account_type"]!, isProfitAndLoss, prior, opening, (decimal)r["debit"]!, (decimal)r["credit"]!);
         }).ToList();
     }
 

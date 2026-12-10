@@ -41,10 +41,13 @@ if (!string.IsNullOrWhiteSpace(storageUrl) && !string.IsNullOrWhiteSpace(storage
 
 builder.Services.AddLedgTokens(builder.Configuration);
 builder.Services.AddAuthorization();
+builder.Services.AddLedgOpenApi();
 
 var app = builder.Build();
 if (string.IsNullOrWhiteSpace(app.Configuration["LEDG_AUTH_ISSUER"]))
     app.Logger.LogWarning("LEDG_AUTH_ISSUER is not set: every request that needs sign-in will be rejected.");
+if (app.Configuration["LEDG_OPENAPI"] == "true") app.UseSwagger(o => o.RouteTemplate = "openapi/{documentName}.json");
+app.UseWebApp();
 app.UseAuthentication();
 app.UseAuthorization();
 app.Use(next => http => RequestKey.Capture(http, next));
@@ -68,6 +71,7 @@ app.MapConfiguration();
 app.MapJournals();
 app.MapReports();
 app.MapDocuments();
+app.MapWebApp();
 
 app.Run();
 

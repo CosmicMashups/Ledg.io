@@ -1,4 +1,12 @@
 # Build once, run the same image on every environment (local, staging, production).
+FROM node:22 AS web
+WORKDIR /src
+COPY src/web/package.json src/web/package-lock.json src/web/
+RUN npm ci --prefix src/web
+COPY src/web src/web
+COPY docs/openapi.json docs/
+RUN npm run build --prefix src/web
+
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 COPY src/Ledg.Migrations/Ledg.Migrations.csproj src/Ledg.Migrations/
@@ -13,6 +21,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .
+COPY --from=web /src/src/web/dist ./wwwroot
 ENV ASPNETCORE_URLS=http://+:8080 DOTNET_gcServer=0
 EXPOSE 8080
 USER app

@@ -2,6 +2,9 @@
 **/obj/
 **/.env*
 tests/
-docs/
+docs/*
+!docs/openapi.json
 ledg-poc/
 .git
+**/node_modules/
+**/dist/

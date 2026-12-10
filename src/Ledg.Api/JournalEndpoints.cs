@@ -35,6 +35,44 @@ public static class JournalEndpoints
         entity.MapPut("/journals/{id:guid}", (Guid entityId, Guid id, JournalEdit body, HttpContext http, CancellationToken ct) =>
             Save(http, entityId, id, body.Version, body.AccountingDate, body.Description, null, null, null, body.References, body.Lines, ct));
 
+        // drafts first, then newest accounting date
+        entity.MapGet("/journals", async (Guid entityId, string? status, DateOnly? from, DateOnly? to, string? q, int? page, int? pageSize,
+            HttpContext http, CancellationToken ct) =>
+        {
+            var db = http.RequestServices.GetRequiredService<NpgsqlDataSource>();
+            if (await Reader(db, http, entityId, ct) is null) return Results.StatusCode(403);
+            if (status is not (null or "draft" or "posted")) return Bad("status is draft or posted.");
+            if (from > to) return Bad("from is after to.");
+            if (q?.Length > MaxText) return Bad($"A search has at most {MaxText} characters.");
+            if (ReportEndpoints.Paging(page, pageSize) is not { } paging) return Bad("page starts at 1; pageSize is 1 to 500.");
+
+            // only the filters sent are added, so no parameter is untyped
+            var where = "j.legal_entity_id = @e";
+            var ps = new List<(string, object?)> { ("e", entityId) };
+            void Filter(string sql, string name, object value) { where += " AND " + sql; ps.Add((name, value)); }
+            if (status is not null) Filter("j.status = @st", "st", status);
+            if (from is { } f) Filter("j.accounting_date >= @from", "from", f);
+            if (to is { } t) Filter("j.accounting_date <= @to", "to", t);
+            if (!string.IsNullOrWhiteSpace(q))
+                // strpos, not LIKE: what the user types is never a pattern
+                Filter("(strpos(lower(coalesce(j.description, '')), lower(@q)) > 0 OR strpos(lower(coalesce(j.source_id, '')), lower(@q)) > 0 OR j.journal_number::text = @q)", "q", q.Trim());
+
+            var total = (await Db.Query(db, $"SELECT count(*) AS n FROM gl.journal j WHERE {where}", ct, [.. ps]))[0]["n"];
+            var journals = await Db.Query(db,
+                $"""
+                SELECT j.id, j.status, j.accounting_date AS "accountingDate", j.journal_number AS "journalNumber", j.description,
+                       j.source_system AS "sourceSystem", j.source_id AS "sourceId", j.reverses_journal_id AS "reversesJournalId",
+                       j.corrects_journal_id AS "correctsJournalId", u.email AS "createdByEmail",
+                       EXISTS (SELECT 1 FROM gl.journal r WHERE r.reverses_journal_id = j.id AND r.status = 'posted') AS reversed,
+                       (SELECT coalesce(sum(func_debit), 0) FROM gl.journal_line l WHERE l.journal_id = j.id) AS amount
+                  FROM gl.journal j LEFT JOIN iam.app_user u ON u.id::text = j.created_by
+                 WHERE {where}
+                 ORDER BY j.status = 'posted', j.accounting_date DESC, j.journal_number DESC, j.id
+                 LIMIT @n OFFSET @o
+                """, ct, [.. ps, ("n", paging.Size), ("o", paging.Offset)]);
+            return Results.Ok(new { total, page = paging.Page, pageSize = paging.Size, journals });
+        });
+
         entity.MapGet("/journals/{id:guid}", async (Guid entityId, Guid id, HttpContext http, CancellationToken ct) =>
         {
             var db = http.RequestServices.GetRequiredService<NpgsqlDataSource>();
@@ -51,7 +89,10 @@ public static class JournalEndpoints
             var journal = rows[0];
             journal["lines"] = await Db.Query(db,
                 """
-                SELECT line_no AS "lineNo", account_id AS "accountId", txn_currency AS currency, txn_debit AS "txnDebit", txn_credit AS "txnCredit",
+                SELECT line_no AS "lineNo", account_id AS "accountId", txn_currency AS currency, 
+                       -- the names a save takes; a rounding line is saved with its functional amount
+                       CASE WHEN is_rounding THEN func_debit ELSE txn_debit END AS debit,
+                       CASE WHEN is_rounding THEN func_credit ELSE txn_credit END AS credit,
                        rate, func_debit AS "funcDebit", func_credit AS "funcCredit", is_rounding AS "isRounding"
                   FROM gl.journal_line WHERE journal_id = @id ORDER BY line_no
                 """, ct, ("id", id));

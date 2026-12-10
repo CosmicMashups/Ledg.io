@@ -5,7 +5,7 @@ it. No S7 code exists.
 
 ## Read first
 `PHASE1_SLICE_PLAN.md` (S7, E3), `S4_RULE_MATRIX.md`, `S5_RULE_MATRIX.md`, `S6_RULE_MATRIX.md`, the root `README.md`
-(settings), and `.claude/skills/system-planning-skill/references/` (`TEST_COVERAGE.md`, `DELIVERY_AND_HANDOVER.md`;
+(settings), and `.claude/skills/system-planning-skill/references/delivery/` (`TEST_COVERAGE.md`, `DELIVERY_AND_HANDOVER.md`;
 local, not in git).
 
 ## Scope (from the slice plan)
