@@ -118,7 +118,7 @@ public static class JournalEndpoints
     private static IResult Bad(string detail) => Results.Problem(detail, statusCode: 400);
 
     /// <summary>Any member of the entity, or the administrator.</summary>
-    private static async Task<LedgUser?> Reader(NpgsqlDataSource db, HttpContext http, Guid entityId, CancellationToken ct)
+    internal static async Task<LedgUser?> Reader(NpgsqlDataSource db, HttpContext http, Guid entityId, CancellationToken ct)
         => await Permissions.FindAsync(db, http.User, ct) is { } user && (user.IsAdmin || Permissions.Can(user, entityId, LedgerAction.Read)) ? user : null;
 
     private static Task<IResult> Save(HttpContext http, Guid entityId, Guid? id, int version, DateOnly date, string? description,

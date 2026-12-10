@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.*" />
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.*" />
   </ItemGroup>
 
   <PropertyGroup>

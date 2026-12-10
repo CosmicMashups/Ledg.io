@@ -9,6 +9,8 @@ COPY src ./src
 RUN dotnet publish src/Ledg.Api/Ledg.Api.csproj -c Release -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+# fonts for PDF reports (PDFsharp ships none)
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080 DOTNET_gcServer=0
