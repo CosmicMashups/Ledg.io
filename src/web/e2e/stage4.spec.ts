@@ -187,6 +187,7 @@ for (const scheme of ['light', 'dark'] as const)
         await page.setViewportSize({ width, height: 900 })
         await page.evaluate((to) => { history.pushState(null, '', to); dispatchEvent(new PopStateEvent('popstate')) }, path)
         await expect(page.getByRole('table')).toBeVisible()
+        await expect(page.locator('main')).toHaveCSS('opacity', '1') // a screen still fading in reads as low contrast
         const found = (await new AxeBuilder({ page }).exclude('[data-live-announcer]').analyze())
           .violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
         expect(found.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`), `${name} ${width}`).toEqual([])
@@ -256,4 +257,15 @@ test('S6-8 a filter date that cannot be read says so', async ({ page }) => {
   await page.getByRole('textbox', { name: 'From date' }).fill('31/12/2026')
   await page.getByRole('textbox', { name: 'To date' }).click()
   await expect(page.getByText('Give the date like 10 Dec 2026.')).toBeVisible()
+})
+
+test('S7-1 the drafts count is read again after a posting that stays on the same page', async ({ page }) => {
+  await stub(page)
+  await open(page, '/journals/j1')
+  let reads = 0
+  page.on('request', (r) => { if (r.url().includes('status=draft') && r.url().includes('pageSize=1')) reads++ })
+  await page.getByRole('button', { name: 'Post', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Post journal' }).click()
+  await expect(page.getByRole('heading', { name: 'Journal GJ-14' })).toBeVisible()
+  await expect.poll(() => reads).toBeGreaterThan(0)
 })

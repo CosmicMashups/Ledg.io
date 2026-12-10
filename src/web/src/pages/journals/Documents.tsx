@@ -7,6 +7,7 @@ import { useCompany } from '@/frame/company'
 import { problemText } from '@/lib/problem'
 import { Confirm } from '@/ui/confirm'
 import { Button, Problem } from '@/ui/controls'
+import { Card } from '@/ui/layout'
 
 type File_ = components['schemas']['Attachment']
 
@@ -98,8 +99,8 @@ export function Documents({ files, canAdd, canRemove, ready, done }: {
   }
 
   return (
-    <section className="flex flex-col gap-2">
-      <h2>Documents</h2>
+    <Card title="Documents">
+      <div className="flex flex-col gap-2 p-4">
       {!files.length && <p className="text-muted">None attached.</p>}
       <ul>
         {files.map((f) => (
@@ -145,7 +146,8 @@ export function Documents({ files, canAdd, canRemove, ready, done }: {
           <p>{removing.fileName} is removed from this draft of {company!.legalName}. This cannot be undone.</p>
         </Confirm>
       )}
-    </section>
+      </div>
+    </Card>
   )
 }
 

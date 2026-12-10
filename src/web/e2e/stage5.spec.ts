@@ -83,6 +83,7 @@ test('S5-1 the overview shows work to do and totals in their natural sign', asyn
   await expect(page.getByRole('link', { name: 'Office rent' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Cash sale' })).toBeVisible()
   await expect(page.getByText('Trial balance balances')).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: '45,000.00' }).first()).toBeVisible()
   await expect(page.getByRole('row', { name: 'Revenue 45,000.00' })).toBeVisible()
 })
 
@@ -129,7 +130,7 @@ test('S5-4 a preparer cannot close', async ({ page }) => {
 test('S5-5 the trial balance drills into the ledger and the ledger into the journal', async ({ page }) => {
   await stub(page)
   await open(page, '/reports')
-  await expect(page.getByRole('row', { name: /Total/ })).toContainText('45,000.00')
+  await expect(page.getByRole('row', { name: /^Total (?!assets|revenue)/ })).toContainText('45,000.00')
   await expect(page.getByRole('row', { name: /4000 Sales/ })).toContainText('(45,000.00)')
   await page.getByRole('link', { name: '1000 Cash' }).click()
   await expect(page).toHaveURL(/general-ledger\?account=a1&from=2026-12-01&to=2026-12-31/)
@@ -190,6 +191,7 @@ for (const scheme of ['light', 'dark'] as const)
         await page.evaluate((to) => { history.pushState(null, '', to); dispatchEvent(new PopStateEvent('popstate')) }, path)
         await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
         await expect(page.getByText(/^Loading/)).toHaveCount(0)
+        await expect(page.locator('main')).toHaveCSS('opacity', '1') // a screen still fading in reads as low contrast
         const found = (await new AxeBuilder({ page }).exclude('[data-live-announcer]').analyze())
           .violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
         expect(found.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`), `${name} ${width}`).toEqual([])

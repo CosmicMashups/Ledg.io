@@ -141,3 +141,23 @@ At the end of each stage with screens, report which of these checks were run and
 - No `BRAIN.md` or `SECOND-BRAIN.md` exists in this repository; content comes from `docs/`.
 - The Chrome extension and Duende IdentityServer skills do not apply: this is a web app signing in through Supabase.
 - impeccable expects a `PRODUCT.md` before building; this document can fill it.
+
+## Panel redesign (10 Dec 2026)
+
+Approved by the owner from the full-size mockups in `docs/design/mockups`, after comparing six sample systems.
+Where this differs from the sections above, this wins: it adds a chart, a top bar with search and
+New journal, grouped sidebar items, and a strip of headline figures.
+
+Approaches considered: panels on the existing sidebar (picked), a card dashboard with several charts
+(busy, little data to fill it), top navigation (rebuilds the frame).
+
+- Frame: grey ground, white titled panels, grouped sidebar (Books, Month end, Administration) with a
+  draft count, user and role at the bottom. Top bar: company, open period, journal search, New journal.
+- Overview: revenue, expenses and net income of the open period against the one before, drafts waiting,
+  six periods of revenue and expenses, balances, drafts, recently posted, closing steps.
+- Journals: tabs with counts, filters, rows grouped (drafts, last 7 days, earlier by month), status
+  badges, preparer's email. Group totals only when the whole result is on one page.
+- Journal entry: breadcrumb, panels for details and lines, documents beside them.
+- Reports: trial balance grouped by account type with subtotals.
+- Kept against the mockup: the totals bar with its buttons stays where Preferences puts it (an earlier
+  owner choice); no History panel and no preparer names, which need server work.

@@ -1,14 +1,15 @@
 import { CheckCircle, WarningCircle } from '@phosphor-icons/react'
-import { type ChangeEvent, useRef, useState } from 'react'
+import { type ChangeEvent, Fragment, useRef, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { useSession } from '@/auth/session'
 import { NoCompany, useCompany } from '@/frame/company'
 import { showDate, today } from '@/lib/dates'
+import { sum } from '@/lib/figures'
 import { parseDate } from '@/lib/journal'
 import { money, saveFile } from '@/lib/money'
 import { problemText } from '@/lib/problem'
 import { Button, Field, Problem } from '@/ui/controls'
-import { Loading, Select, Table, Tabs, useLoad } from '@/ui/layout'
+import { Badge, Card, Loading, PageHead, Select, Table, Tabs, useLoad } from '@/ui/layout'
 import { useEnterOnChange } from '@/ui/motion'
 import { useTitle } from '../pages'
 
@@ -23,15 +24,17 @@ export function Reports() {
   if (!tabs.some(([id]) => id === tab)) return <Navigate to="/reports/trial-balance" replace />
   return (
     <>
-      <h1>Reports</h1>
-      <Tabs label="Reports" base="/reports" tabs={tabs} />
-      <div ref={content} className="mt-4">
+      <PageHead title="Reports" />
+      <Card className="mt-4">
+      <div className="px-3 [&_nav]:mt-0"><Tabs label="Reports" base="/reports" tabs={tabs} /></div>
+      <div ref={content} className="p-4">
         {!company ? <NoCompany>Add a company in Settings first.</NoCompany>
           : tab === 'trial-balance' ? <TrialBalance />
             : tab === 'general-ledger' ? <GeneralLedger />
               : tab === 'changes' ? <Changes />
                 : tab === 'books' ? <Books /> : <Verify />}
       </div>
+      </Card>
     </>
   )
 }
@@ -68,6 +71,9 @@ function Export({ name, label, fetch }: {
   )
 }
 
+const kinds = [['asset', 'Assets'], ['liability', 'Liabilities'], ['equity', 'Equity'], ['revenue', 'Revenue'], ['expense', 'Expenses']] as const
+const columns = ['openingBalance', 'debit', 'credit', 'closingBalance'] as const
+
 const totalRow = 'border-t-[3px] border-double border-ink font-semibold'
 
 function TrialBalance() {
@@ -90,19 +96,34 @@ function TrialBalance() {
         <Select label="Period" value={periodId} onChange={(e) => setChosen(e.target.value)}>
           {periods.data.map((p) => <option key={p.id} value={p.id}>{showDate(p.startDate)} to {showDate(p.endDate)}</option>)}
         </Select>
+        {t && Number(t.totals.debit) === Number(t.totals.credit) && !!t.rows.length && (
+          <span className="mr-auto mb-1.5"><Badge tone="info" icon={<CheckCircle size={14} aria-hidden />}>Debits equal credits</Badge></span>
+        )}
         {t && <Export name="trial-balance" label="Download trial balance" fetch={(format) =>
           api.GET('/api/entities/{entityId}/reports/trial-balance/export', { params: { path: { entityId }, query: { periodId, asOf: t.asOf, format } }, parseAs: 'blob' })} />}
       </div>
       <div className="mt-4">
         {!t ? <Loading failed={tb.failed} what="trial balance" retry={tb.reload} />
           : !t.rows.length ? <p>Nothing is posted up to this period.</p> : (
-            <Table label="Trial balance" figures={[1, 2, 3, 4]} head={['Account', `Opening (${t.currency})`, 'Debit', 'Credit', 'Closing']}>
-              {t.rows.map((r) => (
-                <tr key={r.accountId}>
-                  <td><Link className="underline" to={`/reports/general-ledger?account=${r.accountId}&from=${t.from}&to=${t.to}`}>{r.code} {r.name}</Link></td>
-                  {[r.openingBalance, r.debit, r.credit, r.closingBalance].map((v, i) => <td key={i} className="text-right">{money(v)}</td>)}
-                </tr>
-              ))}
+            <Table flush label="Trial balance" figures={[1, 2, 3, 4]} head={['Account', `Opening (${t.currency})`, 'Debit', 'Credit', 'Closing']}>
+              {kinds.map(([kind, name]) => {
+                const of = t.rows.filter((r) => r.accountType === kind)
+                return !of.length ? null : (
+                  <Fragment key={kind}>
+                    <tr className="bg-panel/50"><th scope="rowgroup" colSpan={5} className="border-b border-line px-4 py-1.5 text-left text-sm">{name}</th></tr>
+                    {of.map((r) => (
+                      <tr key={r.accountId}>
+                        <td className="pl-8!"><Link className="underline" to={`/reports/general-ledger?account=${r.accountId}&from=${t.from}&to=${t.to}`}>{r.code} {r.name}</Link></td>
+                        {columns.map((c) => <td key={c} className="text-right">{money(r[c])}</td>)}
+                      </tr>
+                    ))}
+                    <tr className="font-semibold text-muted">
+                      <td>Total {name.toLowerCase()}</td>
+                      {columns.map((c) => <td key={c} className="text-right">{money(sum(of.map((r) => r[c])))}</td>)}
+                    </tr>
+                  </Fragment>
+                )
+              })}
               {Number(t.unclosedEarnings) !== 0 && (
                 <tr><td>Unclosed earnings (calculated)</td><td className="text-right">{money(t.unclosedEarnings)}</td><td /><td /><td className="text-right">{money(t.unclosedEarnings)}</td></tr>
               )}
@@ -166,7 +187,7 @@ function GeneralLedger() {
         {!accountId || !from || !to ? <p>Choose an account and both dates.</p>
           : !g ? (refused.ask === ask && refused.text ? <Problem>{refused.text}</Problem> : <Loading failed={ledger.failed} what="ledger" retry={ledger.reload} />) : (
             <>
-              <Table label="General ledger" figures={[3, 4, 5]} head={['Date', 'Journal', 'Description', `Debit (${g.currency})`, 'Credit', 'Balance']}>
+              <Table flush label="General ledger" figures={[3, 4, 5]} head={['Date', 'Journal', 'Description', `Debit (${g.currency})`, 'Credit', 'Balance']}>
                 <tr><td colSpan={5}>Opening balance</td><td className="text-right">{money(g.openingBalance)}</td></tr>
                 {g.rows.map((r) => (
                   <tr key={`${r.journalId} ${r.lineNo}`}>
@@ -213,7 +234,7 @@ function Changes() {
       <p>Posted since the close of {new Date(c.lastClose.closedAt).toLocaleString('en-GB')}.</p>
       {!c.journals.length ? <p className="mt-2">Nothing has been posted since.</p> : (
         <div className="mt-3">
-          <Table label="Changes since close" figures={[3]} head={['Date', 'Journal', 'Description', 'Amount']}>
+          <Table flush label="Changes since close" figures={[3]} head={['Date', 'Journal', 'Description', 'Amount']}>
             {c.journals.map((j) => (
               <tr key={j.journalId}>
                 <td className="whitespace-nowrap">{showDate(j.date)}</td>

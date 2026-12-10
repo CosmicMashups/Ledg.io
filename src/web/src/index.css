@@ -5,6 +5,9 @@
   color-scheme: light;
   --page: #ffffff;
   --panel: #f4f6f5;
+  --ground: #eef0ef;
+  --series-a: #2f5d50;
+  --series-b: #a67f33;
   --ink: #1b1f1d;
   --muted: #4d5551;
   --line: #dfe3e1;
@@ -30,6 +33,9 @@
   color-scheme: dark;
   --page: #111816;
   --panel: #18211e;
+  --ground: #0b100f;
+  --series-a: #5fa28c;
+  --series-b: #c9a24e;
   --ink: #e8e6de;
   --muted: #a3aca6;
   --line: #2a3531;
@@ -46,6 +52,7 @@
 @theme inline {
   --color-page: var(--page);
   --color-panel: var(--panel);
+  --color-ground: var(--ground);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -80,7 +87,7 @@
   @media (pointer: coarse) { a.underline { min-height: 2.75rem; min-width: 2.75rem; } }
   /* the page makes room for the open pane instead of hiding under it */
   @media (min-width: 64rem) { main:has([data-pane]) { padding-right: 26rem !important; } }
-  body { background: var(--page); color: var(--ink); font-family: var(--font-sans); font-size: 0.9375rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  body { background: var(--ground); color: var(--ink); font-family: var(--font-sans); font-size: 0.9375rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
   h1 { font-size: 1.375rem; font-weight: 600; line-height: 1.3; text-wrap: balance; }
   h2 { font-size: 1.0625rem; font-weight: 600; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

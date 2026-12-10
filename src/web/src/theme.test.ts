@@ -17,8 +17,9 @@ const contrast = (a: string, b: string) => {
 }
 // text needs 4.5:1; focus rings and field borders 3:1
 const text = [['ink', 'page'], ['ink', 'panel'], ['muted', 'page'], ['muted', 'panel'], ['on-primary', 'primary'], ['on-primary', 'primary-hover'],
-  ['on-side', 'side'], ['on-side', 'side-hover'], ['here', 'side'], ['here', 'side-hover'], ['on-side', 'side'], ['info', 'page'], ['warn', 'page'], ['error', 'page'], ['info', 'panel'], ['warn', 'panel'], ['error', 'panel'], ['label-ink', 'label']]
-const marks = [['field', 'page'], ['focus', 'page'], ['focus-side', 'side']]
+  ['on-side', 'side'], ['on-side', 'side-hover'], ['here', 'side'], ['here', 'side-hover'], ['on-side', 'side'], ['info', 'page'], ['warn', 'page'], ['error', 'page'], ['info', 'panel'], ['warn', 'panel'], ['error', 'panel'], ['label-ink', 'label'],
+  ['ink', 'ground'], ['muted', 'ground'], ['info', 'ground'], ['error', 'ground']]
+const marks = [['field', 'page'], ['focus', 'page'], ['focus-side', 'side'], ['series-a', 'page'], ['series-b', 'page'], ['focus', 'ground']]
 
 describe.each([':root', '[data-theme="dark"]'])('S2-5 contrast in %s', (selector) => {
   const t = { ...block(':root'), ...block(selector) }

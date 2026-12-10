@@ -141,3 +141,14 @@ Tests: `src/web/e2e/stage5.spec.ts` (API, identity project and storage stubbed).
 Not yet checked: these screens against the real server, identity project and storage; a screen reader.
 Not tested: document download and drop; HTML and PDF export; the book exports; changes since close with a recorded close.
 
+
+## Panel redesign
+
+| Rule | What must hold | Test |
+|---|---|---|
+| R-1 | A period's revenue, expenses and net come from its revenue and expense accounts only; loss and empty included | `src/lib/figures.test.ts` |
+| R-2 | Amounts add without drifting | `src/lib/figures.test.ts` |
+| R-3 | The chart shows up to six periods ending at the open one, oldest first | `src/lib/figures.test.ts` |
+| R-4 | Journals group as drafts, last 7 days, earlier this month, then by month | `src/lib/figures.test.ts` |
+| R-5 | Days left in a period never go below zero | `src/lib/figures.test.ts` |
+| S7-1 | The drafts count is read again after a posting that stays on the same page | `e2e/stage4.spec.ts` |

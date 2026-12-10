@@ -19,13 +19,45 @@ export function Tabs({ label, base, tabs }: { label: string; base: string; tabs:
   )
 }
 
-export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
+export function PageHead({ title, note, crumb, badge, children }: { title: string; note?: ReactNode; crumb?: ReactNode; badge?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1>{title}</h1>
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        {crumb}
+        <div className="flex flex-wrap items-center gap-3">
+          <h1>{title}</h1>
+          {badge}
+        </div>
+        {note && <p className="text-muted text-sm">{note}</p>}
+      </div>
       {children}
     </div>
   )
+}
+
+/** A white panel on the grey ground, with its own heading when it has one. */
+export function Card({ title, note, actions, children, className = '' }: { title?: string; note?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section aria-label={title} className={`min-w-0 overflow-hidden rounded-lg border border-line bg-page shadow-sm ${className}`}>
+      {title && (
+        <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2">
+          <h2>{title}</h2>
+          {note && <p className="text-muted text-sm">{note}</p>}
+          {actions && <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+      )}
+      {children}
+    </section>
+  )
+}
+
+
+// tints are mixed into the panel colour, so the words read the same on any ground
+const tones = { info: 'bg-[color-mix(in_srgb,var(--info)_8%,var(--page))] text-info', warn: 'bg-[color-mix(in_srgb,var(--warn)_8%,var(--page))] text-warn', error: 'bg-[color-mix(in_srgb,var(--error)_8%,var(--page))] text-error', plain: 'bg-panel text-muted' }
+
+/** A state in a word, with its mark. */
+export function Badge({ tone = 'plain', icon, children }: { tone?: keyof typeof tones; icon?: ReactNode; children: ReactNode }) {
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap ${tones[tone]}`}>{icon}{children}</span>
 }
 
 /** A list and, when open, the pane that adds to it or edits it. */
@@ -100,7 +132,7 @@ export function Panel({ title, action, onSave, onClose, children }: {
   )
 }
 
-export function Table({ label, head, figures = [], children }: { label: string; head: string[]; /** Columns of amounts, headed on the right. */ figures?: number[]; children: ReactNode }) {
+export function Table({ label, head, figures = [], flush, children }: { label: string; head: string[]; /** Columns of amounts, headed on the right. */ figures?: number[]; /** Already inside a panel. */ flush?: boolean; children: ReactNode }) {
   const body = useRef<HTMLTableSectionElement>(null)
   const seen = useRef<Set<string>>(undefined)
   useGSAP(() => {
@@ -114,11 +146,11 @@ export function Table({ label, head, figures = [], children }: { label: string; 
     seen.current = new Set([...(known ?? []), ...rows.map((r) => r.textContent!)])
   })
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
-      <table className="w-full border-collapse text-left [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-2 [&_td]:align-top [&_th]:px-2 [&_th]:py-2">
+    <div className={`overflow-x-auto ${flush ? '' : 'rounded-lg border border-line bg-page shadow-sm'}`} tabIndex={0} role="region" aria-label={label}>
+      <table className="w-full border-collapse text-left [&_td]:border-b [&_td]:border-line [&_td]:px-4 [&_td]:py-2.5 [&_td]:align-middle [&_tbody_tr:last-child_td]:border-b-0">
         <thead>
-          <tr className="border-b-2 border-brass">
-            {head.map((h, i) => <th key={h} scope="col" className={`font-semibold whitespace-nowrap ${figures.includes(i) ? 'text-right' : ''}`}>{h}</th>)}
+          <tr className="border-b border-line bg-panel">
+            {head.map((h, i) => <th key={h} scope="col" className={`px-4 py-2 text-sm font-semibold text-muted whitespace-nowrap ${figures.includes(i) ? 'text-right' : ''}`}>{h}</th>)}
           </tr>
         </thead>
         <tbody ref={body}>{children}</tbody>

@@ -1,4 +1,4 @@
-import { Warning, X } from '@phosphor-icons/react'
+import { Check, PencilSimple, Warning, X } from '@phosphor-icons/react'
 import { type ClipboardEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -8,11 +8,11 @@ import { NoCompany, useCompany } from '@/frame/company'
 import { rolesIn } from '@/lib/access'
 import { showDate, today } from '@/lib/dates'
 import { blankLine, faultsByLine, formatAmount, isBlank, type Line, parseAmount, parseDate, parsePaste, problems, toInput, totals } from '@/lib/journal'
-import { totalsPlace, unsaved } from '@/lib/preferences'
+import { journalsChanged, totalsPlace, unsaved } from '@/lib/preferences'
 import { problemText } from '@/lib/problem'
 import { Button, Field, Problem } from '@/ui/controls'
 import { Confirm } from '@/ui/confirm'
-import { Loading, useLoad } from '@/ui/layout'
+import { Badge, Card, Loading, PageHead, useLoad } from '@/ui/layout'
 import { useTitle } from '../pages'
 import { AccountPicker } from './AccountPicker'
 import { Documents } from './Documents'
@@ -145,6 +145,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
     if (!data) return void setProblem(problemText(error, response.status))
     dropCopy(key)
     unsaved.journal = false
+    dispatchEvent(new Event(journalsChanged))
     return data.id
   }
   const arrive = (id: string) => (saved ? reload() : navigate(`/journals/${id}`, { replace: true }))
@@ -187,6 +188,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
     if (!data) return problemText(error, response.status)
     setAsk(undefined)
     toast.success(`Posted as GJ-${data.result}`)
+    dispatchEvent(new Event(journalsChanged))
     reload()
   }
   const onDiscard = async () => {
@@ -195,6 +197,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
     dropCopy(key)
     unsaved.journal = false
     toast.success('Draft discarded')
+    dispatchEvent(new Event(journalsChanged))
     navigate('/journals', { replace: true })
   }
   const onTakeBack = async () => {
@@ -223,7 +226,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
   }
 
   const bar = (
-    <div className={`sticky z-[5] flex flex-wrap items-center justify-between gap-3 border-line bg-panel px-3 py-3 ${place === 'top' ? 'top-0 border-b-2' : 'bottom-0 mt-4 border-t-2'}`}>
+    <div className={`sticky z-[5] flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-page px-4 py-3 shadow-sm ${place === 'top' ? 'top-0' : 'bottom-0'}`}>
       <p role="status" aria-label="Totals" className="flex flex-wrap gap-x-5 border-b-[3px] border-double border-ink pb-1 font-semibold">
         <span>Debit {home} {formatAmount(sum.debit)}</span>
         <span>Credit {formatAmount(sum.credit)}</span>
@@ -245,8 +248,10 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <Link to="/journals" className="text-sm underline">All journals</Link>
-        <h1>{title}</h1>
+        <PageHead title={title} crumb={<Link to="/journals" className="text-sm underline">All journals</Link>}
+          badge={saved?.status === 'posted'
+            ? <Badge tone="info" icon={<Check size={12} weight="bold" aria-hidden />}>Posted</Badge>
+            : saved && <Badge tone="warn" icon={<PencilSimple size={12} aria-hidden />}>Draft</Badge>} />
         {saved?.reversesJournalId && <p><Link className="underline" to={`/journals/${saved.reversesJournalId}`}>Reverses an earlier journal</Link></p>}
         {saved?.correctsJournalId && <p><Link className="underline" to={`/journals/${saved.correctsJournalId}`}>Replaces a corrected journal</Link></p>}
       </div>
@@ -269,6 +274,10 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
         {faults.length > 0 && <ul className="list-disc pl-5 text-error">{faults.map((f) => <li key={f}>{f}</li>)}</ul>}
       </div>
 
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="flex min-w-0 flex-col gap-4">
+      <Card title="Details">
+      <div className="flex flex-col gap-3 p-4">
       {editable ? (
         <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
           <Field label="Date" value={entry.date} onChange={(date) => change({ date })}
@@ -287,11 +296,15 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
           Foreign currency
         </label>
       )}
+      </div>
+      </Card>
 
+      <Card title="Lines" note={editable ? 'Enter adds a line. Rows can be pasted from a spreadsheet.' : undefined}
+        actions={editable ? <Button variant="quiet" onPress={() => addAfter(entry.lines.length - 1)}>Add line</Button> : undefined}>
       <div className="relative overflow-x-auto" tabIndex={editable ? undefined : 0} role={editable ? undefined : 'region'} aria-label={editable ? undefined : 'Lines'}>
-        <table ref={table} aria-label="Lines" className="w-full min-w-[36rem] border-collapse text-left [&_td]:border-b [&_td]:border-line [&_td]:px-1 [&_td]:py-1 [&_td]:align-top [&_th]:px-1 [&_th]:py-2">
+        <table ref={table} aria-label="Lines" className="w-full min-w-[36rem] border-collapse text-left [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-1.5 [&_td]:align-top [&_th]:px-2 [&_th]:py-2">
           <thead>
-            <tr className="border-b-2 border-brass">
+            <tr className="border-b border-line bg-panel text-sm text-muted">
               <th scope="col">Account</th>
               {foreign && <><th scope="col" className="w-20">Currency</th><th scope="col" className="w-28 text-right">Rate</th></>}
               <th scope="col" className="w-40 text-right">Debit{!foreign && ` (${home})`}</th>
@@ -339,17 +352,20 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
           </tbody>
         </table>
       </div>
-      {editable && <Button variant="quiet" className="self-start" onPress={() => addAfter(entry.lines.length - 1)}>Add line</Button>}
+      </Card>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
       {(saved || editable) && (
         <Documents files={saved?.attachments ?? []} canAdd={writes} canRemove={editable}
           ready={async () => (editable && (dirty || !saved) ? save() : saved?.id)} done={arrive} />
       )}
       {!!saved?.references.length && (
-        <section>
-          <h2>References</h2>
-          <ul>{saved.references.map((r) => <li key={`${r.system} ${r.id}`}>{r.label} ({r.system} {r.id})</li>)}</ul>
-        </section>
+        <Card title="References">
+          <ul className="px-4 py-3">{saved.references.map((r) => <li key={`${r.system} ${r.id}`}>{r.label} ({r.system} {r.id})</li>)}</ul>
+        </Card>
       )}
+      </div>
+      </div>
       {place === 'bottom' && bar}
 
       {ask === 'post' && (

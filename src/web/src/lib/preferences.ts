@@ -5,3 +5,6 @@ export const saveTotalsPlace = (place: Totals) => localStorage.setItem('ledg.tot
 
 /** Set while a screen holds work the server does not have, so that leaving it can ask first. */
 export const unsaved = { journal: false }
+
+/** Sent on the window when a draft is saved, posted or discarded, so counts are read again. */
+export const journalsChanged = 'ledg:journals'

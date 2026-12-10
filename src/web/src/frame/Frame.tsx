@@ -1,22 +1,32 @@
-import { BookOpenText, CalendarBlank, ChartBar, Gear, House, List, ListNumbers, SidebarSimple, SignOut } from '@phosphor-icons/react'
+import { BookOpenText, CalendarBlank, CalendarCheck, ChartBar, Gear, House, List, ListNumbers, MagnifyingGlass, Plus, SidebarSimple, SignOut } from '@phosphor-icons/react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Button } from 'react-aria-components'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useSession } from '@/auth/session'
+import { rolesIn } from '@/lib/access'
 import { showDate } from '@/lib/dates'
-import { unsaved } from '@/lib/preferences'
+import { journalsChanged, unsaved } from '@/lib/preferences'
 import { savedTheme, saveTheme, type Theme } from '@/theme'
+import { Badge, useLoad } from '@/ui/layout'
 import { enter, gsap, reduced, useEnterOnChange, useGSAP } from '@/ui/motion'
 import { useCompany } from './company'
 
-const items = [
-  { to: '/', label: 'Overview', icon: House },
-  { to: '/journals', label: 'Journals', icon: BookOpenText },
-  { to: '/accounts', label: 'Accounts', icon: ListNumbers },
-  { to: '/reports', label: 'Reports', icon: ChartBar },
-  { to: '/periods', label: 'Periods', icon: CalendarBlank },
-  { to: '/settings', label: 'Settings', icon: Gear },
+const groups = [
+  { title: '', items: [{ to: '/', label: 'Overview', icon: House }] },
+  { title: 'Books', items: [{ to: '/journals', label: 'Journals', icon: BookOpenText }, { to: '/accounts', label: 'Accounts', icon: ListNumbers }] },
+  { title: 'Month end', items: [{ to: '/reports', label: 'Reports', icon: ChartBar }, { to: '/periods', label: 'Periods', icon: CalendarBlank }] },
+  { title: 'Administration', items: [{ to: '/settings', label: 'Settings', icon: Gear }] },
 ]
+
+/** Who is signed in and what they may do in the company being worked in. */
+function useStanding() {
+  const { api } = useSession()
+  const entityId = useCompany().company?.id ?? ''
+  const me = useLoad(() => api.GET('/api/me'), 'me')
+  const roles = me.data ? rolesIn(me.data, entityId) : []
+  const role = me.data?.isAdmin ? 'Administrator' : roles.includes('approver') ? 'Approver' : roles.includes('preparer') ? 'Preparer' : roles.length ? 'Viewer' : ''
+  return { entityId, role, writes: roles.includes('approver') || roles.includes('preparer') }
+}
 
 const row = 'flex min-h-9 pointer-coarse:min-h-11 items-center gap-3 rounded-[4px] px-3 cursor-pointer hover:bg-side-hover focus-visible:outline-focus-side'
 
@@ -33,6 +43,17 @@ export function Frame({ email }: { email: string }) {
   const side = useRef<HTMLDivElement>(null)
   const drawer = useRef<HTMLDivElement>(null)
   const width = useRef<number>(undefined)
+  const { api } = useSession()
+  const { entityId, role, writes } = useStanding()
+  // read again on each new screen, so a posting or a new draft shows
+  const waiting = useLoad(async () => (entityId
+    ? api.GET('/api/entities/{entityId}/journals', { params: { path: { entityId }, query: { status: 'draft', pageSize: 1 } } })
+    : { data: undefined }), `${entityId} ${pathname}`)
+  const drafts = Number(waiting.data?.total ?? 0)
+  useEffect(() => {
+    addEventListener(journalsChanged, waiting.reload)
+    return () => removeEventListener(journalsChanged, waiting.reload)
+  }, [waiting.reload])
 
   // a new screen arrives; the frame around it stays still
   useEnterOnChange(main, pathname)
@@ -64,15 +85,29 @@ export function Frame({ email }: { email: string }) {
         </div>
         <div ref={drawer} className={`flex-1 flex-col justify-between gap-6 px-2 pb-3 lg:flex ${menu ? 'flex' : 'max-lg:hidden'}`}>
           <nav aria-label="Main" className="flex flex-col gap-1">
-            {items.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} end={to === '/'} title={narrow ? label : undefined}
-                className={({ isActive }) => `${row} ${isActive ? 'bg-side-hover text-here font-semibold' : ''}`}>
-                <Icon size={20} aria-hidden /><span className={text}>{label}</span>
-              </NavLink>
+            {groups.map((group) => (
+              <div key={group.title} className="flex flex-col gap-1">
+                {group.title && <p className={`px-3 pt-3 text-xs opacity-75 ${text}`}>{group.title}</p>}
+                {group.items.map(({ to, label, icon: Icon }) => (
+                  <NavLink key={to} to={to} end={to === '/'} title={narrow ? label : undefined}
+                    aria-describedby={to === '/journals' && drafts ? 'drafts-waiting' : undefined}
+                    className={({ isActive }) => `${row} ${isActive ? 'bg-side-hover text-here font-semibold' : ''}`}>
+                    <Icon size={20} aria-hidden /><span className={text}>{label}</span>
+                    {to === '/journals' && !!drafts && <span aria-hidden className={`ml-auto rounded-full bg-here px-2 text-xs font-semibold text-side ${text}`}>{drafts}</span>}
+                  </NavLink>
+                ))}
+              </div>
             ))}
+            {!!drafts && <span id="drafts-waiting" hidden>{drafts} {drafts === 1 ? 'draft' : 'drafts'} waiting</span>}
           </nav>
           <div className="flex flex-col gap-1 text-sm">
-            <p className={`truncate px-3 ${text}`}>{email}</p>
+            <div className="flex items-center gap-2 border-t border-side-hover px-2 pt-3 pb-1">
+              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-here text-xs font-semibold text-side uppercase">{email.slice(0, 2)}</span>
+              <div className={`min-w-0 ${text}`}>
+                <p className="truncate" title={email}>{email}</p>
+                {role && <p className="text-xs opacity-75">{role}</p>}
+              </div>
+            </div>
             <label className={`flex items-center justify-between gap-2 px-3 ${narrow ? 'lg:hidden' : ''}`}>
               Theme
               <select value={theme} onChange={(e) => { setTheme(e.target.value as Theme); saveTheme(e.target.value as Theme) }}
@@ -88,17 +123,18 @@ export function Frame({ email }: { email: string }) {
         </div>
       </div>
       <div className="min-w-0 flex-1">
-        <CompanyBar />
-        <main id="content" ref={main} tabIndex={-1} className="px-4 py-6 outline-none lg:px-8"><Fragment key={company?.id}><Outlet /></Fragment></main>
+        <CompanyBar writes={writes} />
+        <main id="content" ref={main} tabIndex={-1} className="px-4 py-5 outline-none lg:px-6"><Fragment key={company?.id}><Outlet /></Fragment></main>
       </div>
     </div>
   )
 }
 
-function CompanyBar() {
+function CompanyBar({ writes }: { writes: boolean }) {
   const { state, companies, company, period, choose } = useCompany()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const [find, setFind] = useState('')
   const swap = (id: string) => {
     if (unsaved.journal && !confirm('This journal has changes that are not saved to the server. Switch company anyway?')) return
     // a journal belongs to its company
@@ -106,7 +142,7 @@ function CompanyBar() {
     choose(id)
   }
   return (
-    <header className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-panel px-4 py-2 lg:px-8">
+    <header className="flex min-h-15 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-page px-4 py-2 lg:px-6">
       {state === 'failed' && <p role="alert" className="text-error">Company details could not be loaded. Reload the page.</p>}
       {state === 'loading' && <p role="status" className="text-muted">Loading company.</p>}
       {state === 'ready' && !company && <p>No company yet.</p>}
@@ -118,7 +154,25 @@ function CompanyBar() {
                 {companies.map((c) => <option key={c.id} value={c.id}>{c.legalName}</option>)}
               </select>
             : <p className="font-semibold">{company.legalName}</p>}
-          <p className="text-muted">{period ? `Open period: ${showDate(period.startDate)} to ${showDate(period.endDate)}` : 'No open period'}</p>
+          {period
+            ? <Badge tone="info" icon={<CalendarCheck size={14} aria-hidden />}>Open period: {showDate(period.startDate)} to {showDate(period.endDate)}</Badge>
+            : <Badge>No open period</Badge>}
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            {/* the journals screen has its own search */}
+            {pathname !== '/journals' && (
+              <form role="search" onSubmit={(e) => { e.preventDefault(); navigate(`/journals?q=${encodeURIComponent(find.trim())}`); setFind('') }}
+                className="relative max-md:hidden">
+                <MagnifyingGlass size={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                <input type="search" aria-label="Find a journal" placeholder="Find a journal" value={find} onChange={(e) => setFind(e.target.value)}
+                  className="min-h-9 pointer-coarse:min-h-11 w-64 rounded-[6px] border border-field bg-page pr-2 pl-9 placeholder:text-muted" />
+              </form>
+            )}
+            {writes && pathname !== '/journals/new' && (
+              <Link to="/journals/new" className="flex min-h-9 pointer-coarse:min-h-11 items-center gap-2 rounded-[6px] bg-primary px-4 font-medium text-on-primary hover:bg-primary-hover">
+                <Plus size={16} weight="bold" aria-hidden />New journal
+              </Link>
+            )}
+          </div>
         </>
       )}
     </header>
