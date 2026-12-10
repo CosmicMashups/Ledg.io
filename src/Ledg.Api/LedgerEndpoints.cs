@@ -30,8 +30,21 @@ public static class LedgerEndpoints
         entity.MapPost("/journals/{id:guid}/reverse", (Guid entityId, Guid id, DateOnly date, HttpContext http, CancellationToken ct) =>
             Call(http, entityId, LedgerAction.Reverse, "journal", id, "SELECT gl.reverse_journal(@id, @arg)", date, ct));
 
-        entity.MapDelete("/journals/{id:guid}", (Guid entityId, Guid id, HttpContext http, CancellationToken ct) =>
-            Call(http, entityId, LedgerAction.DiscardDraft, "journal", id, "SELECT gl.discard_draft(@id)", null, ct));
+        entity.MapDelete("/journals/{id:guid}", async (Guid entityId, Guid id, HttpContext http, CancellationToken ct) =>
+        {
+            var files = new List<string>();   // of the draft's documents, removed from storage once the discard commits
+            var result = await Write(http, entityId, LedgerAction.DiscardDraft, "journal", id, async (conn, tx) =>
+            {
+                await using (var find = Db.Command(conn, tx, "SELECT object_path FROM gl.attachment WHERE journal_id = @id", ("id", id)))
+                await using (var r = await find.ExecuteReaderAsync(ct))
+                    while (await r.ReadAsync(ct)) files.Add(r.GetString(0));
+                await using var cmd = Db.Command(conn, tx, "SELECT gl.discard_draft(@id)", ("id", id));
+                await cmd.ExecuteScalarAsync(ct);
+                return Results.Ok(new { result = (object?)null });
+            });
+            if (result is IStatusCodeHttpResult { StatusCode: 200 }) await DocumentEndpoints.Discard(http, files);
+            return result;
+        });
 
         // E1: the close hands back the chain heads and logs them, so a copy exists outside the database
         entity.MapPost("/periods/{id:guid}/close", async (Guid entityId, Guid id, HttpContext http, ILoggerFactory logs, CancellationToken ct) =>

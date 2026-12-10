@@ -57,6 +57,12 @@ public static class JournalEndpoints
                 """, ct, ("id", id));
             journal["references"] = await Db.Query(db,
                 "SELECT system, external_id AS id, label FROM gl.journal_reference WHERE journal_id = @id ORDER BY system, external_id", ct, ("id", id));
+            journal["attachments"] = await Db.Query(db,
+                """
+                SELECT id, file_name AS "fileName", content_type AS "contentType", size_bytes AS size, encode(sha256, 'hex') AS sha256,
+                       status, uploaded_by AS "uploadedBy", attached_at AS "attachedAt"
+                  FROM gl.attachment WHERE journal_id = @id ORDER BY file_name, id
+                """, ct, ("id", id));
             return Results.Ok(journal);
         });
 
@@ -88,7 +94,7 @@ public static class JournalEndpoints
             }, requireKey: true));
 
         // E1: the stored chains, optionally against digests held outside the database
-        entity.MapGet("/verify", async (Guid entityId, long? ledgerSeq, string? ledgerHash, long? auditSeq, string? auditHash, HttpContext http, CancellationToken ct) =>
+        entity.MapGet("/verify", async (Guid entityId, long? ledgerSeq, string? ledgerHash, long? auditSeq, string? auditHash, bool? content, HttpContext http, CancellationToken ct) =>
         {
             var db = http.RequestServices.GetRequiredService<NpgsqlDataSource>();
             if (await Reader(db, http, entityId, ct) is null) return Results.StatusCode(403);
@@ -103,7 +109,7 @@ public static class JournalEndpoints
             if (ledgerSeq is null != ledger is null || auditSeq is null != audit is null) return Bad("Send each sequence together with its hash.");
 
             await using var cmd = db.CreateCommand(
-                "SELECT gl.verify_chain(l.id, @ls, @lh), gl.verify_audit(@as, @ah) FROM gl.ledger l WHERE l.legal_entity_id = @e AND l.is_leading");
+                "SELECT gl.verify_chain(l.id, @ls, @lh), gl.verify_audit(@as, @ah), gl.verify_attachments(l.legal_entity_id) FROM gl.ledger l WHERE l.legal_entity_id = @e AND l.is_leading");
             cmd.Parameters.AddWithValue("e", entityId);
             cmd.Parameters.Add(new("ls", NpgsqlDbType.Bigint) { Value = (object?)ledgerSeq ?? DBNull.Value });
             cmd.Parameters.Add(new("lh", NpgsqlDbType.Bytea) { Value = (object?)ledger ?? DBNull.Value });
@@ -111,7 +117,10 @@ public static class JournalEndpoints
             cmd.Parameters.Add(new("ah", NpgsqlDbType.Bytea) { Value = (object?)audit ?? DBNull.Value });
             await using var r = await cmd.ExecuteReaderAsync(ct);
             if (!await r.ReadAsync(ct)) return Results.NotFound();
-            return Results.Ok(new { ledger = r.GetString(0), audit = r.GetString(1) });
+            var (ledgerState, auditState, documents) = (r.GetString(0), r.GetString(1), r.GetString(2));
+            IResult Answer(string files) => Results.Ok(new { ledger = ledgerState, audit = auditState, documents = files });
+            // content=true also reads every stored file and compares its hash; slow when there are many
+            return content == true && documents == "OK" ? await DocumentEndpoints.VerifyContent(http, db, entityId, Answer, ct) : Answer(documents);
         });
     }
 

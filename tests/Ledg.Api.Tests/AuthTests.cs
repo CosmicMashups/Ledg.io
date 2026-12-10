@@ -41,12 +41,13 @@ public class AuthTests
         }
     }
 
-    internal WebApplicationFactory<Program> App() => new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+    internal WebApplicationFactory<Program> App(Action<IServiceCollection>? services = null) => new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
     {
         b.UseSetting("LEDG_DB_CONNECTION", _pg.AppConn);
         b.UseSetting("LEDG_AUTH_ISSUER", Issuer);
         b.ConfigureTestServices(s => s.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
             o.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>("https://test.invalid/keys", new TokenAuthentication.KeySetRetriever(), new Jwks())));
+        if (services is not null) b.ConfigureTestServices(services);
     });
 
     internal static string Token(string sub, bool mfa = true, string issuer = Issuer, string audience = "authenticated",

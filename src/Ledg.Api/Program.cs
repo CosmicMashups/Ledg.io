@@ -31,6 +31,14 @@ builder.Logging.ClearProviders().AddJsonConsole();   // one JSON object per line
 var appConn = builder.Configuration["LEDG_DB_CONNECTION"] ?? Environment.GetEnvironmentVariable("LEDG_DB_CONNECTION");
 if (!string.IsNullOrWhiteSpace(appConn)) builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(appConn));   // a factory, so shutdown closes the pool
 
+// documents: a private bucket and its service key, which stays on the server
+var storageUrl = builder.Configuration["LEDG_STORAGE_URL"];
+var storageKey = builder.Configuration["LEDG_STORAGE_SERVICE_KEY"];
+if (!string.IsNullOrWhiteSpace(storageUrl) && !string.IsNullOrWhiteSpace(storageKey))
+    builder.Services.AddSingleton<IDocumentStore>(_ => new SupabaseDocumentStore(
+        new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }),
+        storageUrl, storageKey, builder.Configuration["LEDG_STORAGE_BUCKET"] ?? "ledg-documents"));
+
 builder.Services.AddLedgTokens(builder.Configuration);
 builder.Services.AddAuthorization();
 
@@ -59,6 +67,7 @@ app.MapLedger();
 app.MapConfiguration();
 app.MapJournals();
 app.MapReports();
+app.MapDocuments();
 
 app.Run();
 
