@@ -93,5 +93,5 @@ Types from the planning skill's `TEST_COVERAGE.md`. "Partly" means the listed ga
 | Migration and upgrade | M1-M3 (empty database, repeat, concurrent, edited file) | Partly: no upgrade of a database holding drafts or posted journals. Before the first deployment with data |
 | Performance and capacity | | S5, on the target host |
 | Recovery | | S8 restore drill |
-| Real integrations and delivery | | No real Supabase project (before S9); CI result not checked for the pushed commits; the image was built locally |
+| Real integrations and delivery | | No real Supabase project (before S9); CI passed for b07bb15 (106 tests, none skipped); its image build step was not checked, the image was built locally |
 | User interface | N/A: no screens until S7 | |
