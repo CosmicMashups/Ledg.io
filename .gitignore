@@ -1,0 +1,16 @@
+# build output
+bin/
+obj/
+*.user
+# secrets
+.env
+.env.*
+!.env.example
+# third-party source schemas and everything derived from them (never commit)
+ledg-poc/source-dumps/
+ledg-poc/perf/src/src_*
+*.log
+*.err
+*.time
+# client-specific documentation: local only, never commit
+docs/private/
