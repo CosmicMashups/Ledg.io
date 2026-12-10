@@ -12,14 +12,14 @@ Ledg.io is a dedicated-deployment, multi-entity accounting system built as a mod
 
 | Layer | Current direction | Status |
 |---|---|---|
-| Web application | Next.js + TypeScript | Recommended |
+| Web application | React + TypeScript + Vite SPA | Confirmed (D6, ADR-005) |
 | Backend API | ASP.NET Core / C# | Recommended |
 | Data access | EF Core + Npgsql, with explicit PostgreSQL SQL where needed | Recommended |
 | Database | PostgreSQL; Supabase-hosted PostgreSQL is the initial candidate | PostgreSQL confirmed; Supabase recommended, validate limits |
 | API contract | Versioned REST | Proposed |
 | Background work | Durable PostgreSQL-backed inbox/outbox + worker | Required direction; hosting TBD |
 | Deployment | Dedicated customer environment; Vercel container is a candidate | Dedicated deployment confirmed; Vercel requires validation |
-| Identity | Supabase Auth JWT validation or another model | TBD |
+| Identity | Supabase Auth in Ledg's own project (login only); Ledg does authorisation | Confirmed 2026-12-10; validation required |
 | Migrations | Gated release step; one authoritative migration history | Gated step recommended; SQL-first vs EF TBD |
 
 Do not interpret recommended technologies as proof of production readiness. Verify hosting contracts, commercial terms, worker execution, connection pooling, and operational limits before committing.
@@ -59,7 +59,7 @@ No module or adapter may skip this flow to insert directly into posted journal t
 
 ## 5. Application boundaries
 
-- **Next.js client:** UI, user input, convenience validation, API calls. No authoritative posting logic or privileged database access.
+- **React SPA client:** UI, user input, convenience validation, API calls. No authoritative posting logic or privileged database access.
 - **ASP.NET Core API/Application:** authentication, authorization, use cases, accounting orchestration, approvals, policy resolution, period checks, posting commands, stable API errors.
 - **Domain:** accounting concepts, invariants, and state transitions; framework-independent.
 - **Infrastructure:** EF Core/Npgsql, SQL, storage, and external adapters. Does not own accounting policy.
@@ -132,7 +132,7 @@ Critical database behavior must run against real PostgreSQL (Testcontainers or e
 
 | Topic | Status / next action |
 |---|---|
-| Identity provider and JWT validation | TBD; decide Supabase Auth validation vs alternative. |
+| Identity provider and JWT validation | Decided: Supabase Auth, own project (ADR-003). Verify key rotation, MFA claim, revocation. |
 | Vercel container hosting and worker execution | Validate current platform contract and operational limits. |
 | Supabase production tier, pooler mode, connection budget | Validate and load-test. |
 | EF migrations vs SQL-first migrations | Choose one authoritative migration history. |

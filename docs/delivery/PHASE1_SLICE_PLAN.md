@@ -24,6 +24,41 @@ Out (later phases): AP/AR, bank, tax, fixed assets, payroll accounting, Expens.i
 
 Suggested order: S0, S1, then S2 and S3 in parallel in effort terms (one developer: S2 first), S4, S5, S7 in thin increments alongside S4/S5, S6, S8, S9. Deploy to staging from S0 onward so hosting surprises appear early.
 
+## Differentiating features (added 2026-12-10, owner approved)
+Rationale and evidence are in the private competitive analysis (not in version control). These add to the "Done when" of the packages above. S4 grows noticeably.
+
+| ID | Package | Done when |
+|---|---|---|
+| E1 Verifiable books | S4, S8 | `audit_event` is tamper-evident (chained, or digested in the close export) **before any real data exists**; period close exports the ledger digest outside the database; a verify endpoint calls `verify_chain`; altering a posted or audit row as owner, or deleting the newest journal, fails verification. S8 stores the digest write-once or with the customer/CPA, and produces the auditor evidence pack (it states that account names are not hashed) |
+| E1 (attachments) | S6 | each attachment's SHA-256 is covered by the verification |
+| E2 Posting preflight | S4 | a draft with three faults returns all three and writes nothing |
+| E3 Safe correction | S4, S7 | one action reverses and opens a linked, prefilled replacement draft; the original is unchanged |
+| E4 Maker-checker switch | S4 | per entity; needs `created_by` on the journal; with it on, self-posting is refused even for a user holding both roles. Default stays off |
+| E5 Safe-to-retry API | S4 | `Idempotency-Key` on draft creation and a documented source key; 100 concurrent identical requests create one journal |
+| E6 Reproducible reports | S5 | each report records its as-of journal sequence and re-running it gives identical numbers; drill to journal, source and document; changes since the last close are listed |
+| E7 BIR-ready books | S5, S8 | general journal, general ledger and audit-trail exports in printable form (S5); CAS system description (S8). Acceptance by a tax practitioner is pending |
+| E8 Take your books with you | S8 | full export with checksums loads into an empty instance and reproduces the trial balance |
+
+If the timeline matters more than scope, keep E1 audit tamper-evidence, E4 and E5 in S4 (costly to add once real data exists) and move E2 and E3 to S7. E9 (source reconciliation) belongs to Phase 4.
+
+## Standalone first, external references optional (owner, 2026-12-10)
+Records may reference Expens.io Business and/or HRIS (payroll), but Ledg.io must work fully with neither (OBJ-005, OBJ-006, ARCH-X007).
+
+- No Phase 1 workflow may require a source system: every field that points to one is optional, and all tests of E1–E8 pass with no integration configured.
+- Keep two things separate. The **source key** (`source_system`, `source_id`, `event_type`) means "this journal was created from that event" and prevents posting it twice. A **reference** means "this journal relates to that record": many per journal, many journals per record, no effect on duplicate control. Only the source key exists today; references are to be designed with S4 and must be covered by E1 verification.
+- A reference must stay readable when the source is unavailable or not connected: store the external ID and a display label, not only a live lookup.
+- Fixed (migration 0011): a source key now needs `source_system`, `source_id` and `event_type` together, so an empty `event_type` can no longer bypass `uq_journal_source_key`.
+- Done early (migration 0011): audit events are hash-chained (`gl.verify_audit`, `gl.audit_digest`). The rest of E1 (endpoint, export at close, off-site copy, evidence pack) stays in S4 and S8.
+- Standalone customers need native entry for what integrations would otherwise supply (AP, AR, cash, payroll journals; FR-PAY-001). Phase 1 has manual journals only; the rest is Phase 2 and later.
+
+## P0 requirements with no work package yet (open, 2026-12-10)
+`PLAN.md` marks these P0, but no package above delivers them. The owner needs to schedule them or lower their priority before a customer keeps real books.
+
+- Approval workflows, thresholds and delegation (FR-CTL-001..007). E4 covers only preparer ≠ poster.
+- Soft-close, close checklist and close blockers (FR-GL-037, 039, 040).
+- Year-end close and opening balance carry-forward (FR-GL-042).
+- Control-account restrictions (FR-GL-005/006), which wait for subledgers.
+
 ## Exit criteria (from PLAN.md Phase 1) and their evidence
 - Balanced journal posting is atomic: POC-1 tests 1.1-1.3, 1.10 via the API.
 - Posted journals immutable: 1.4, owner-with-triggers tampering detected by the hash chain (1c).

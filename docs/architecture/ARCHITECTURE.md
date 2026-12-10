@@ -82,7 +82,7 @@ A dedicated deployment does not eliminate the need for organization- and legal-e
 | Background processing | Durable database-backed jobs and a worker/dispatcher | **PROPOSED / P0 for financial delivery** | A cron trigger may wake work; it is not itself a durable worker. Exact hosting remains TBD. |
 | Tenant model | Dedicated customer deployment, organization and entity scopes | **CONFIRMED / PROPOSED details** | Deployment isolation confirmed; detailed DB role and RLS implementation still to be designed. |
 | Hosting | Vercel is the owner's working choice (v0.2); SPA is static; API + worker hosting must pass the written ADR-015 verification before production | **VALIDATION REQUIRED (owner choice recorded)** | Platform contract, limits, commercial eligibility, execution lifecycle, and worker suitability must be tested and checked against current terms. |
-| Authentication | Supabase Auth JWT validation versus application-issued identity | **TBD** | Do not adopt self-issued JWT merely because another project does. Decide key management, revocation, MFA, and authorization boundaries first. |
+| Authentication | Supabase Auth in Ledg's own project (login only); authorisation in Ledg's tables | **CONFIRMED (2026-12-10); VALIDATION REQUIRED** | ADR-003. Key rotation, MFA claim and revocation latency still to verify. |
 | Database migrations | Versioned, gated deployment migrations | **RECOMMENDED** | Never apply schema migrations opportunistically on every application cold start. SQL-first, forward-only migrations decided (v0.2, ADR-014). |
 | Object storage | Private object storage with metadata/access controls in PostgreSQL | **PROPOSED** | Provider and upload path TBD; privileged storage access must remain server-side. |
 | Observability | Structured logs, correlation IDs, metrics, traces, health checks, operational alerts | **PROPOSED** | Audit history is a separate durable business record, not a substitute for telemetry. |
@@ -92,7 +92,7 @@ A dedicated deployment does not eliminate the need for organization- and legal-e
 ```text
 ┌──────────────────────────────────────────────────────────────┐
 │                         Web Client                            │
-│                  Next.js + TypeScript                         │
+│              React + TypeScript + Vite SPA                    │
 │  UI / forms / client validation / query cache / navigation    │
 └──────────────────────────────┬───────────────────────────────┘
                                │ HTTPS, versioned REST API
@@ -417,7 +417,7 @@ Third-party ERP and operational systems use the same inbox/adapter/mapping/canon
 - Minimize payroll and personal data transferred from HRIS; government identifiers are not required for ordinary journal posting.
 - Define credential rotation, revocation, MFA, retention, legal hold, and data export/offboarding policies before production.
 
-The final identity provider, JWT validation model, MFA capability, DB session scoping, and detailed role matrix remain unresolved.
+The identity provider is Supabase Auth in Ledg's own project (ADR-003). MFA capability, DB session scoping, and the detailed role matrix remain to be validated.
 
 ## 10. API and application contracts
 
@@ -534,7 +534,7 @@ The following must be resolved before the affected design is treated as implemen
 |---|---|---|
 | ADR-001 | Modular monolith rather than microservices | **CONFIRMED** |
 | ADR-002 | PostgreSQL as primary relational database | **CONFIRMED** |
-| ADR-003 | Identity provider and JWT validation model | **TBD** |
+| ADR-003 | Identity: Supabase Auth in Ledg's own project per deployment, login only. The API validates the JWT (issuer, audience, expiry, signing keys) and owns all authorisation | **CONFIRMED (owner, 2026-12-10); VALIDATION REQUIRED** (key rotation, MFA claim, revocation latency, outage behaviour) |
 | ADR-004 | Dedicated customer deployment model | **CONFIRMED** |
 | ADR-005 | Frontend framework: React + TypeScript + Vite SPA | **CONFIRMED (v0.2)** |
 | ADR-006 | Backend framework: ASP.NET Core / C# (solo developer, C# capable) | **CONFIRMED (v0.2)** |
@@ -556,7 +556,7 @@ The following must be resolved before the affected design is treated as implemen
 | ADR-022 | Multi-book (leading ledger + ledger_id at launch: CONFIRMED v0.2), multi-currency at launch (CONFIRMED v0.2), FX source and consolidation policy | **PARTLY RESOLVED; FX source/consolidation TBD** |
 | ADR-023 | Physical schema and module data ownership | **TBD** |
 | ADR-030 | Ledg.io has its own database project; sources are read via a versioned read-only view schema | **CONFIRMED (v0.2)** |
-| ADR-031 | Authentication: users sign in with their existing Expens.io (Supabase Auth) accounts; the Ledg API only verifies the issued JWT (issuer, audience, expiry, pinned algorithm, signing keys from the project's JWKS) and **owns all authorization** in its own tables (per-legal-entity roles, default deny, segregation of duties). Expens.io roles are never used as ledger permissions | **DECIDED (owner, 2026-12-09); VALIDATION REQUIRED** (key type/rotation, MFA claim, revocation latency, outage behaviour) |
+| ADR-031 | Sign in with existing Expens.io accounts | **SUPERSEDED by ADR-003 (owner, 2026-12-10)** |
 
 ### 15.1 Immediate architecture validation work
 
