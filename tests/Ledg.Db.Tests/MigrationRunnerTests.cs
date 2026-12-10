@@ -27,6 +27,7 @@ public class MigrationRunnerTests
     public async Task Idempotent()
     {
         Skip.If(string.IsNullOrWhiteSpace(Admin), "LEDG_TEST_PG not set");
+        await using var roleLock = await PgFixture.RoleLock();
         var db = await NewDb();
         try
         {
@@ -41,6 +42,7 @@ public class MigrationRunnerTests
     public async Task ConcurrentRunners()
     {
         Skip.If(string.IsNullOrWhiteSpace(Admin), "LEDG_TEST_PG not set");
+        await using var roleLock = await PgFixture.RoleLock();
         var db = await NewDb();
         try
         {
@@ -57,6 +59,7 @@ public class MigrationRunnerTests
     public async Task ChecksumGuard()
     {
         Skip.If(string.IsNullOrWhiteSpace(Admin), "LEDG_TEST_PG not set");
+        await using var roleLock = await PgFixture.RoleLock();
         var db = await NewDb();
         try
         {

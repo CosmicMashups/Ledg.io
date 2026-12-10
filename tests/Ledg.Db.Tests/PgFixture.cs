@@ -32,6 +32,8 @@ public sealed class PgFixture : IAsyncLifetime
         var app = new NpgsqlConnectionStringBuilder(OwnerConn) { Username = "ledg_app", Password = "test_app_pw", MaxPoolSize = 100 };
         AppConn = app.ConnectionString;
 
+        await using var roleLock = await RoleLock();
+
         await using (var o = new NpgsqlConnection(OwnerConn))
         {
             await o.OpenAsync();
@@ -53,6 +55,17 @@ public sealed class PgFixture : IAsyncLifetime
             await using var login = new NpgsqlCommand("ALTER ROLE ledg_app LOGIN PASSWORD 'test_app_pw'", o);
             await login.ExecuteNonQueryAsync();
         }
+    }
+
+    /// Roles are shared by the whole server and test projects run in parallel, so anything that migrates takes this lock
+    /// in the common admin database. Released when the connection is disposed.
+    public static async Task<NpgsqlConnection> RoleLock()
+    {
+        var c = new NpgsqlConnection(AdminConn);
+        await c.OpenAsync();
+        await using var take = new NpgsqlCommand("SELECT pg_advisory_lock(7203145002)", c);
+        await take.ExecuteNonQueryAsync();
+        return c;
     }
 
     public async Task DisposeAsync()
