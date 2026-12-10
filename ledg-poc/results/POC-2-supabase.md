@@ -1,0 +1,24 @@
+# POC-2 Supabase results — 2026-12-09 12:41Z
+
+- **direct**: connected; user=`postgres`, port=5432, PG 17.12, max_connections=60, superuser=off
+- **session pooler**: connected; user=`postgres`, port=5432, PG 17.12, max_connections=60, superuser=off
+- **transaction pooler**: connected; user=`postgres`, port=6543, PG 17.12, max_connections=60, superuser=off
+- 2.6 default grants on NEW public objects: `anon` table SELECT/INSERT/UPDATE/DELETE=False, function EXECUTE=True
+- 2.6 default grants on NEW public objects: `authenticated` table SELECT/INSERT/UPDATE/DELETE=False, function EXECUTE=True
+- 2.6 default grants on NEW public objects: `service_role` table SELECT/INSERT/UPDATE/DELETE=False, function EXECUTE=True
+- 2.1 new custom schema: `anon` USAGE=False, SELECT on its table=False
+- 2.1 new custom schema: `authenticated` USAGE=False, SELECT on its table=False
+- 2.1 new custom schema: `service_role` USAGE=False, SELECT on its table=False
+- login role: rolcreaterole=True, rolsuper=False
+- login role CAN create/drop roles (needed to create ledg_app)
+- login role CAN create databases (scratch DBs per test class possible)
+- 2.3 session pooler: plain SET from a closed client visible to the next client = no
+- 2.3 session pooler: SET LOCAL inside tx='B', after commit=''
+- 2.3 session pooler: session advisory lock visible to same client on next statement: 1/1 (0 = silently lost)
+- 2.3 session pooler: explicit + auto prepared statements OK
+- 2.3 session pooler: transaction-scoped advisory lock held within tx: 1
+- 2.3 transaction pooler: plain SET from a closed client visible to the next client = YES (leak)
+- 2.3 transaction pooler: SET LOCAL inside tx='B', after commit=''
+- 2.3 transaction pooler: session advisory lock visible to same client on next statement: 1/1 (0 = silently lost)
+- 2.3 transaction pooler: explicit + auto prepared statements OK
+- 2.3 transaction pooler: transaction-scoped advisory lock held within tx: 1
