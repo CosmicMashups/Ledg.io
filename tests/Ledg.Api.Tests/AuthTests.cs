@@ -45,6 +45,8 @@ public class AuthTests
     {
         b.UseSetting("LEDG_DB_CONNECTION", _pg.AppConn);
         b.UseSetting("LEDG_AUTH_ISSUER", Issuer);
+        b.UseSetting("LEDG_OPENAPI", "true");
+        b.ConfigureTestServices(s => s.AddSingleton<IStartupFilter, ContractCheck>());
         b.ConfigureTestServices(s => s.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
             o.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>("https://test.invalid/keys", new TokenAuthentication.KeySetRetriever(), new Jwks())));
         if (services is not null) b.ConfigureTestServices(services);

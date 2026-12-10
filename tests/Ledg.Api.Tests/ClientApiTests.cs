@@ -17,7 +17,7 @@ public partial class PostingTests
         isRounding = l.GetProperty("isRounding").GetBoolean(),
     };
 
-    [SkippableFact(DisplayName = "C1 lines are read with the names they are saved with, so a read draft can be saved back unchanged")]
+    [SkippableFact(DisplayName = "W1 lines are read with the names they are saved with, so a read draft can be saved back unchanged")]
     public async Task ReadNamesMatchSaveNames()
     {
         Need();
@@ -50,7 +50,7 @@ public partial class PostingTests
 
     private static Guid[] Ids(Reply r) => r.Body.GetProperty("journals").EnumerateArray().Select(j => j.GetProperty("id").GetGuid()).ToArray();
 
-    [SkippableFact(DisplayName = "C2 journals are listed, drafts first, and filtered by status, date, text and number")]
+    [SkippableFact(DisplayName = "W2 journals are listed, drafts first, and filtered by status, date, text and number")]
     public async Task ListJournals()
     {
         Need();
@@ -85,7 +85,7 @@ public partial class PostingTests
         Assert.Equal(2, second.Body.GetProperty("total").GetInt64());
     }
 
-    [SkippableFact(DisplayName = "C3 the list refuses bad filters and shows nothing to non-members")]
+    [SkippableFact(DisplayName = "W3 the list refuses bad filters and shows nothing to non-members")]
     public async Task ListIsGuarded()
     {
         Need();
@@ -98,7 +98,7 @@ public partial class PostingTests
         Assert.Empty(Ids(await w.Send(HttpMethod.Get, w.Root + "/journals", w.Admin)));
     }
 
-    [SkippableFact(DisplayName = "C4 the trial balance gives each account's type and the totals by type")]
+    [SkippableFact(DisplayName = "W4 the trial balance gives each account's type and the totals by type")]
     public async Task TotalsByType()
     {
         Need();
