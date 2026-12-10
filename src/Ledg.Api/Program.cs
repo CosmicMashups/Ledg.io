@@ -27,6 +27,7 @@ if (args.Length > 0 && args[0] == "create-admin")
 }
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders().AddJsonConsole();   // one JSON object per line for the host's log viewer
 var appConn = builder.Configuration["LEDG_DB_CONNECTION"] ?? Environment.GetEnvironmentVariable("LEDG_DB_CONNECTION");
 if (!string.IsNullOrWhiteSpace(appConn)) builder.Services.AddSingleton(NpgsqlDataSource.Create(appConn));
 
@@ -34,6 +35,8 @@ builder.Services.AddLedgTokens(builder.Configuration);
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+if (string.IsNullOrWhiteSpace(app.Configuration["LEDG_AUTH_ISSUER"]))
+    app.Logger.LogWarning("LEDG_AUTH_ISSUER is not set: every request that needs sign-in will be rejected.");
 app.UseAuthentication();
 app.UseAuthorization();
 
