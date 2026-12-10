@@ -29,7 +29,7 @@ if (args.Length > 0 && args[0] == "create-admin")
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders().AddJsonConsole();   // one JSON object per line for the host's log viewer
 var appConn = builder.Configuration["LEDG_DB_CONNECTION"] ?? Environment.GetEnvironmentVariable("LEDG_DB_CONNECTION");
-if (!string.IsNullOrWhiteSpace(appConn)) builder.Services.AddSingleton(NpgsqlDataSource.Create(appConn));
+if (!string.IsNullOrWhiteSpace(appConn)) builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(appConn));   // a factory, so shutdown closes the pool
 
 builder.Services.AddLedgTokens(builder.Configuration);
 builder.Services.AddAuthorization();
