@@ -6,7 +6,7 @@ import { enter, gsap, leave, reduced, useGSAP } from './motion'
 
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div data-behind className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <h1>{title}</h1>
       {children}
     </div>
@@ -17,7 +17,7 @@ export function PageHead({ title, children }: { title: string; children?: ReactN
 export function Split({ children, panel }: { children: ReactNode; panel?: ReactNode }) {
   return (
     <>
-      <div data-behind className="mt-4 min-w-0">{children}</div>
+      <div className="mt-4 min-w-0">{children}</div>
       {panel}
     </>
   )
@@ -44,13 +44,17 @@ export function Panel({ title, action, onSave, onClose, children }: {
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null
     const wide = matchMedia('(min-width: 64rem)')
-    const cover = () => document.querySelectorAll('[data-behind]').forEach((el) => el.toggleAttribute('inert', !wide.matches))
+    // every neighbour of the pane and of its ancestors, up to the app's root (dialogs live outside it)
+    const behind: Element[] = []
+    for (let el: Element = box.current!; el.parentElement && el.id !== 'root'; el = el.parentElement)
+      behind.push(...[...el.parentElement.children].filter((other) => other !== el && el.parentElement !== document.body))
+    const cover = () => behind.forEach((el) => el.toggleAttribute('inert', !wide.matches))
     cover()
     wide.addEventListener('change', cover)
     box.current?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus({ preventScroll: true })
     return () => {
       wide.removeEventListener('change', cover)
-      document.querySelectorAll('[data-behind]').forEach((el) => el.removeAttribute('inert'))
+      behind.forEach((el) => el.removeAttribute('inert'))
       if (from?.isConnected) from.focus()
     }
   }, [])

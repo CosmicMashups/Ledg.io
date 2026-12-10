@@ -47,7 +47,11 @@ export function CompanyProvider({ userId, children }: { userId: string; children
     localStorage.setItem(key, id)
     setChosen(id)
   }
+  const reload = () => {
+    setFailed(false)
+    setRound((r) => r + 1)
+  }
   const current = company && period?.of === company.id ? period : undefined
   const state = failed ? 'failed' : companies && (!company || current) ? 'ready' : 'loading'
-  return <Context value={{ state, companies: companies ?? [], company, period: current?.period, choose, reload: () => setRound((r) => r + 1) }}>{children}</Context>
+  return <Context value={{ state, companies: companies ?? [], company, period: current?.period, choose, reload }}>{children}</Context>
 }

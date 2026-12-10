@@ -50,7 +50,7 @@ export function Frame({ isAdmin, email }: { isAdmin: boolean; email: string }) {
   return (
     <div className="min-h-dvh lg:flex">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-page focus:p-3">Skip to content</a>
-      <div ref={side} data-behind className={`overflow-x-hidden bg-side text-on-side lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0 lg:flex-col lg:overflow-y-auto ${narrow ? 'lg:w-16' : 'lg:w-56'}`}>
+      <div ref={side} className={`overflow-x-hidden bg-side text-on-side lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0 lg:flex-col lg:overflow-y-auto ${narrow ? 'lg:w-16' : 'lg:w-56'}`}>
         <div className="flex items-center justify-between gap-2 p-3">
           <p className={`font-logo px-2 text-2xl font-semibold ${text}`}>Ledg.io</p>
           <Button className={`${row} lg:hidden`} aria-expanded={menu} onPress={() => setMenu(!menu)}><List size={20} aria-hidden />Menu</Button>
@@ -96,7 +96,7 @@ export function Frame({ isAdmin, email }: { isAdmin: boolean; email: string }) {
 function CompanyBar() {
   const { state, companies, company, period, choose } = useCompany()
   return (
-    <header data-behind className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-panel px-4 py-2 lg:px-8">
+    <header className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-panel px-4 py-2 lg:px-8">
       {state === 'failed' && <p role="alert" className="text-error">Company details could not be loaded. Reload the page.</p>}
       {state === 'loading' && <p role="status" className="text-muted">Loading company.</p>}
       {state === 'ready' && !company && <p>No company yet.</p>}

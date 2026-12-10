@@ -198,3 +198,53 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     await expect(panel).toBeHidden()
   })
 }
+
+test('S3-13 company settings save with no TIN or address', async ({ page }) => {
+  const sent = await stub(page)
+  await open(page, '/settings/company')
+  await page.getByRole('button', { name: 'Edit Example Trading Company' }).click()
+  await page.getByLabel('A second person must post each entry').check()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Company saved')).toBeVisible()
+  // the database refuses a blank; null leaves what is stored
+  expect(JSON.parse(sent[0].body)).toMatchObject({ registeredAddress: null, tin: null, makerChecker: true })
+})
+
+test('S3-14 trying again recovers after the companies could not be loaded', async ({ page }) => {
+  await stub(page)
+  let failed = false
+  await page.route('**/api/entities', (route) => {
+    if (failed) return route.fallback()
+    failed = true
+    return route.abort()
+  })
+  await open(page, '/settings/company')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('cell', { name: 'Example Trading Company', exact: true })).toBeVisible()
+  await expect(page.getByRole('banner').getByText('Example Trading Company')).toBeVisible()
+})
+
+test('S3-15 a role or user change that never arrives is reported and can be tried again', async ({ page }) => {
+  await stub(page)
+  await page.route('**/api/**', (route) => route.request().method() === 'GET' ? route.fallback() : route.abort())
+  await open(page, '/settings/roles')
+  const approver = page.getByRole('checkbox', { name: 'Approver: ben@example.test' })
+  await approver.click()
+  await expect(page.getByRole('alert').filter({ hasText: 'not saved' })).toBeVisible()
+  await expect(approver).toBeEnabled()
+  await page.getByRole('link', { name: 'Users' }).click()
+  await page.getByRole('button', { name: 'Disable ben@example.test' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'not saved' })).toBeVisible()
+})
+
+test('S3-16 on a narrow screen nothing behind the pane can be reached', async ({ page }) => {
+  await stub(page)
+  await open(page, '/settings/users')
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.getByRole('button', { name: 'Add user' }).click()
+  const reachable = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#root :is(a[href], button, input, select, [tabindex="0"])')]
+    .filter((el) => !el.closest('[inert], [data-pane]')).map((el) => el.textContent || el.getAttribute('aria-label')))
+  expect(await reachable()).toEqual([])
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.locator('[inert]')).toHaveCount(0)
+})

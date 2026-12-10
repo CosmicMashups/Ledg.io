@@ -15,8 +15,12 @@ export function Users({ selfId }: { selfId: string }) {
 
   const setDisabled = async (id: string, disabled: boolean) => {
     setProblem('')
-    const { error, response } = await api.PUT('/api/users/{userId}/disabled', { params: { path: { userId: id } }, body: { disabled } })
-    if (!response.ok) return setProblem(problemText(error, response.status))
+    try {
+      const { error, response } = await api.PUT('/api/users/{userId}/disabled', { params: { path: { userId: id } }, body: { disabled } })
+      if (!response.ok) return setProblem(problemText(error, response.status))
+    } catch {
+      return setProblem(problemText(undefined))
+    }
     users.reload()
     toast(disabled ? 'User disabled' : 'User enabled')
   }

@@ -76,7 +76,7 @@ function CompanySettings({ company, onClose, onDone }: { company: Company; onClo
       const vat = String(v.get('vat'))
       const { error, response } = await api.PUT('/api/entities/{entityId}/settings', {
         params: { path: { entityId: company.id } },
-        body: { registeredAddress: String(v.get('address')).trim(), tin: String(v.get('tin')).trim(), makerChecker: v.has('maker'), vatRegistered: vat ? vat === 'yes' : null },
+        body: { registeredAddress: String(v.get('address')).trim() || null, tin: String(v.get('tin')).trim() || null, makerChecker: v.has('maker'), vatRegistered: vat ? vat === 'yes' : null },
       })
       if (!response.ok) return problemText(error, response.status)
       onDone('Company saved')
