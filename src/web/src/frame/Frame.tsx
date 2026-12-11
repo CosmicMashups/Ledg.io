@@ -75,8 +75,12 @@ export function Frame({ email }: { email: string }) {
     <div className="min-h-dvh lg:flex">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-page focus:p-3">Skip to content</a>
       <div ref={side} className={`overflow-x-hidden bg-side text-on-side lg:sticky lg:top-0 lg:flex lg:h-dvh lg:shrink-0 lg:flex-col lg:overflow-y-auto ${narrow ? 'lg:w-16' : 'lg:w-56'}`}>
-        <div className="flex items-center justify-between gap-2 p-3">
-          <p className={`font-logo px-2 text-2xl font-semibold ${text}`}>Ledg.io</p>
+        <div className={`flex items-center justify-between gap-2 p-3 ${narrow ? 'lg:flex-col' : ''}`}>
+          <div className="flex items-center gap-2">
+            {/* the tile is the sidebar's own green, so only the mark shows */}
+            <img src="/icon.svg" alt="" className="size-9 shrink-0" />
+            <p className={`font-logo text-2xl font-semibold ${text}`}>Ledg.io</p>
+          </div>
           <Button className={`${row} lg:hidden`} aria-expanded={menu} onPress={() => setMenu(!menu)}><List size={20} aria-hidden />Menu</Button>
           <Button className={`${row} max-lg:hidden`} aria-label={narrow ? 'Expand sidebar' : 'Collapse sidebar'} onPress={() => {
             localStorage.setItem('ledg.sidebar', narrow ? 'full' : 'icons')

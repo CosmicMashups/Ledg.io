@@ -134,3 +134,19 @@ test('S2-16 keyboard only: skip link, then the sidebar, with the current page ma
   await expect(page.getByRole('link', { name: 'Accounts' })).toHaveAttribute('aria-current', 'page')
   await expect(page.locator('main')).toBeFocused()
 })
+
+test('S2-icon the mark is in the tab, on sign-in and in the sidebar, collapsed or not', async ({ page }) => {
+  await stub(page)
+  await page.goto('/')
+  for (const rel of ['icon', 'apple-touch-icon']) {
+    const href = await page.locator(`link[rel="${rel}"]`).getAttribute('href')
+    expect((await page.request.get(href!)).headers()['content-type'], rel).toMatch(/^image\//)
+  }
+  const mark = page.locator('img[src="/icon.svg"]')
+  await expect(mark).toBeVisible()
+  await signIn(page)
+  await expect(mark).toBeVisible()
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+  await expect(mark).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeInViewport({ ratio: 1 })
+})
