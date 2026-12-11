@@ -17,8 +17,12 @@ COPY src ./src
 RUN dotnet publish src/Ledg.Api/Ledg.Api.csproj -c Release -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
-# fonts for PDF reports (PDFsharp ships none)
-RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+# fonts for PDF reports (PDFsharp ships none); age, rclone and pg_dump for the operations jobs.
+# pg_dump must be at least the server's major version, so it comes from the PostgreSQL project's repository.
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core age rclone ca-certificates postgresql-common \
+ && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+ && apt-get install -y --no-install-recommends postgresql-client-17 \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .
 COPY --from=web /src/src/web/dist ./wwwroot
