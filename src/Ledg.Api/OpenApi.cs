@@ -14,6 +14,7 @@ public static class OpenApi
     private static readonly Dictionary<string, Type?> Answers = new()
     {
         ["GET api/me"] = typeof(Me),
+        ["GET api/alarms"] = typeof(AlarmNotice[]),
         [$"GET {E}/journals"] = typeof(JournalList),
         [$"POST {E}/journals"] = typeof(Created),
         [$"GET {E}/journals/{{id}}"] = typeof(Journal),

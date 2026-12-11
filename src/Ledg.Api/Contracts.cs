@@ -5,6 +5,7 @@ namespace Ledg.Api.Contracts;
 public sealed record Created(Guid Id);
 public sealed record Me(Guid Id, bool IsAdmin, MeEntity[] Entities);
 public sealed record MeEntity(Guid LegalEntityId, string[] Roles);
+public sealed record AlarmNotice(string Key, string Text);
 public sealed record PostResult(long Result);
 public sealed record ReverseResult(Guid Result);
 public sealed record NoResult(object? Result);

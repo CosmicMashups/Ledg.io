@@ -118,6 +118,12 @@ public static class ConfigEndpoints
             return Results.Ok();
         }));
 
+        // read on every screen, so no fresh second factor is asked for
+        api.MapGet("/alarms", async (HttpContext http, IConfiguration config, CancellationToken ct) =>
+            await Caller(http, ct) is not { IsAdmin: true } ? Results.StatusCode(403)
+            : Results.Ok((await Ops.Alarms.Check(Source(http), config.GetValue("LEDG_DB_SIZE_LIMIT_MB", 500L) * 1048576, DateTimeOffset.UtcNow))
+                .Select(a => new Contracts.AlarmNotice(a.Key, a.Text)).ToArray()));
+
         api.MapGet("/users", async (HttpContext http, CancellationToken ct) => await AdminUser(http, ct) is null
             ? await Refused(http, ct)
             : Results.Ok(await Db.Query(Source(http), "SELECT id, subject, email, is_admin AS \"isAdmin\", is_disabled AS \"isDisabled\" FROM iam.app_user ORDER BY created_at", ct)));
