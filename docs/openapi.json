@@ -899,6 +899,351 @@
         }
       }
     },
+    "/api/entities/{entityId}/profile": {
+      "get": {
+        "tags": [
+          "Ledg.Api"
+        ],
+        "parameters": [
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "on",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/entities/{entityId}/profile/entries": {
+      "post": {
+        "tags": [
+          "Ledg.Api"
+        ],
+        "parameters": [
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NewProfileEntry"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/entities/{entityId}/profile/entries/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "Ledg.Api"
+        ],
+        "parameters": [
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Withdrawal"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Empty"
+          }
+        }
+      }
+    },
+    "/api/entities/{entityId}/profile/figures": {
+      "post": {
+        "tags": [
+          "Ledg.Api"
+        ],
+        "parameters": [
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/NewFigures"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/entities/{entityId}/profile/figures/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "Ledg.Api"
+        ],
+        "parameters": [
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Withdrawal"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Empty"
+          }
+        }
+      }
+    },
+    "/api/entities/{entityId}/profile/locations": {
+      "post": {
+        "tags": [
+          "Ledg.Api"
+        ],
+        "parameters": [
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/LocationDetails"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/entities/{entityId}/profile/locations/{id}": {
+      "put": {
+        "tags": [
+          "Ledg.Api"
+        ],
+        "parameters": [
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/LocationDetails"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Empty"
+          }
+        }
+      }
+    },
+    "/api/entities/{entityId}/profile/dates": {
+      "put": {
+        "tags": [
+          "Ledg.Api"
+        ],
+        "parameters": [
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CompanyDates"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Empty"
+          }
+        }
+      }
+    },
     "/api/entities/{entityId}/journals": {
       "post": {
         "tags": [
@@ -2098,6 +2443,93 @@
         },
         "additionalProperties": false
       },
+      "CompanyDates": {
+        "type": "object",
+        "properties": {
+          "registeredOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "operationsBeganOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "closedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CompanyProfile": {
+        "required": [
+          "on",
+          "definitions",
+          "entries",
+          "figures",
+          "locations",
+          "registeredOn",
+          "operationsBeganOn",
+          "closedOn",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date"
+          },
+          "definitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Setting"
+            }
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileEntry"
+            }
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FigureEntry"
+            }
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            }
+          },
+          "registeredOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "operationsBeganOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "closedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "Correction": {
         "required": [
           "reversalId",
@@ -2191,8 +2623,7 @@
           "functionalCurrency",
           "makerChecker",
           "registeredAddress",
-          "tin",
-          "vatRegistered"
+          "tin"
         ],
         "type": "object",
         "properties": {
@@ -2220,10 +2651,6 @@
           "tin": {
             "type": "string",
             "nullable": true
-          },
-          "vatRegistered": {
-            "type": "boolean",
-            "nullable": true
           }
         },
         "additionalProperties": false
@@ -2242,10 +2669,6 @@
           "tin": {
             "type": "string",
             "nullable": true
-          },
-          "vatRegistered": {
-            "type": "boolean",
-            "nullable": true
           }
         },
         "additionalProperties": false
@@ -2262,6 +2685,83 @@
           },
           "message": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FigureEntry": {
+        "required": [
+          "id",
+          "fiscalYear",
+          "totalAssets",
+          "totalLiabilities",
+          "landAmount",
+          "grossSales",
+          "netTaxableIncome",
+          "isFinal",
+          "note",
+          "savedAt",
+          "withdrawnAt",
+          "withdrawReason",
+          "inForce"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fiscalYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalAssets": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "totalLiabilities": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "landAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "grossSales": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "netTaxableIncome": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "isFinal": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "withdrawnAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "withdrawReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "inForce": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -2787,6 +3287,71 @@
         },
         "additionalProperties": false
       },
+      "Location": {
+        "required": [
+          "id",
+          "name",
+          "city",
+          "isHeadOffice",
+          "openedOn",
+          "closedOn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "isHeadOffice": {
+            "type": "boolean"
+          },
+          "openedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "closedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "LocationDetails": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "isHeadOffice": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "openedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "closedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Me": {
         "required": [
           "id",
@@ -2900,6 +3465,50 @@
         },
         "additionalProperties": false
       },
+      "NewFigures": {
+        "type": "object",
+        "properties": {
+          "fiscalYear": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "totalAssets": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "totalLiabilities": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "landAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "grossSales": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "netTaxableIncome": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "isFinal": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "NewFiscalYear": {
         "type": "object",
         "properties": {
@@ -2957,6 +3566,29 @@
         },
         "additionalProperties": false
       },
+      "NewProfileEntry": {
+        "type": "object",
+        "properties": {
+          "setting": {
+            "type": "string",
+            "nullable": true
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "NewUser": {
         "type": "object",
         "properties": {
@@ -2978,6 +3610,18 @@
         "properties": {
           "result": {
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Option": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -3070,6 +3714,62 @@
         },
         "additionalProperties": false
       },
+      "ProfileEntry": {
+        "required": [
+          "id",
+          "setting",
+          "effectiveFrom",
+          "value",
+          "note",
+          "savedBy",
+          "savedAt",
+          "withdrawnAt",
+          "withdrawReason",
+          "inForce"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "setting": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "value": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "savedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "withdrawnAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "withdrawReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "inForce": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "ReferenceInput": {
         "type": "object",
         "properties": {
@@ -3107,6 +3807,30 @@
           "result": {
             "type": "string",
             "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Setting": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            }
           }
         },
         "additionalProperties": false
@@ -3302,6 +4026,16 @@
           },
           "documents": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Withdrawal": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

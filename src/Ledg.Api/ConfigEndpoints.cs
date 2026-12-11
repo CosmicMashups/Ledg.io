@@ -11,7 +11,7 @@ public sealed record AccountChange(string Name, bool? IsActive, [property: JsonR
 public sealed record NewFiscalYear(int? FiscalYear, DateOnly? StartDate);
 public sealed record NewUser(string Subject, string? Email);
 public sealed record DisabledChange(bool? Disabled);
-public sealed record EntitySettings(bool? MakerChecker, string? RegisteredAddress, string? Tin, bool? VatRegistered);
+public sealed record EntitySettings(bool? MakerChecker, string? RegisteredAddress, string? Tin);
 
 public static class ConfigEndpoints
 {
@@ -25,7 +25,7 @@ public static class ConfigEndpoints
         {
             if (await Caller(http, ct) is not { } user) return Results.StatusCode(403);
             return Results.Ok(await Db.Query(Source(http),
-                "SELECT id, name AS \"legalName\", trade_name AS \"tradeName\", functional_currency AS \"functionalCurrency\", maker_checker AS \"makerChecker\", registered_address AS \"registeredAddress\", tin, vat_registered AS \"vatRegistered\" FROM gl.legal_entity WHERE @all OR id = ANY(@ids) ORDER BY name",
+                "SELECT id, name AS \"legalName\", trade_name AS \"tradeName\", functional_currency AS \"functionalCurrency\", maker_checker AS \"makerChecker\", registered_address AS \"registeredAddress\", tin FROM gl.legal_entity WHERE @all OR id = ANY(@ids) ORDER BY name",
                 ct, ("all", user.IsAdmin), ("ids", user.Roles.Keys.ToArray())));
         });
 
@@ -40,19 +40,18 @@ public static class ConfigEndpoints
 
         entity.MapPut("/settings", (Guid entityId, EntitySettings body, HttpContext http, CancellationToken ct) => Admin(http, ct, async (c, tx) =>
         {
-            if (body is { MakerChecker: null, RegisteredAddress: null, Tin: null, VatRegistered: null })
-                return Results.Problem("Send makerChecker, registeredAddress, tin or vatRegistered.", statusCode: 400);
+            if (body is { MakerChecker: null, RegisteredAddress: null, Tin: null })
+                return Results.Problem("Send makerChecker, registeredAddress or tin.", statusCode: 400);
             // only what is sent changes; a blank clears the text
             await using var cmd = Db.Command(c, tx,
                 """
                 UPDATE gl.legal_entity SET maker_checker = coalesce(@m, maker_checker), registered_address = CASE WHEN @a IS NULL THEN registered_address ELSE nullif(btrim(@a), '') END,
-                       tin = CASE WHEN @t IS NULL THEN tin ELSE nullif(btrim(@t), '') END, vat_registered = coalesce(@v, vat_registered) WHERE id = @e
+                       tin = CASE WHEN @t IS NULL THEN tin ELSE nullif(btrim(@t), '') END WHERE id = @e
                 """, ("e", entityId));
             void Optional(string name, NpgsqlTypes.NpgsqlDbType type, object? value) => cmd.Parameters.Add(new(name, type) { Value = value ?? DBNull.Value });
             Optional("m", NpgsqlTypes.NpgsqlDbType.Boolean, body.MakerChecker);
             Optional("a", NpgsqlTypes.NpgsqlDbType.Text, body.RegisteredAddress);
             Optional("t", NpgsqlTypes.NpgsqlDbType.Text, body.Tin);
-            Optional("v", NpgsqlTypes.NpgsqlDbType.Boolean, body.VatRegistered);
             return await cmd.ExecuteNonQueryAsync(ct) == 0 ? Results.NotFound() : Results.Ok();
         }));
 

@@ -28,7 +28,7 @@ public sealed record Correction(Guid ReversalId, Guid DraftId);
 public sealed record Verification(string Ledger, string Audit, string Documents);
 
 public sealed record Entity(Guid Id, string LegalName, string? TradeName, string FunctionalCurrency, bool MakerChecker,
-    string? RegisteredAddress, string? Tin, bool? VatRegistered);
+    string? RegisteredAddress, string? Tin);
 public sealed record Account(Guid Id, string Code, string Name, string AccountType, string NormalBalance, bool IsContra, Guid? ParentId, bool IsActive, string? Description);
 public sealed record ImportDone(int Accounts, bool Preview);
 public sealed record ImportFailed(ImportError[] Errors);
@@ -53,3 +53,11 @@ public sealed record ChangesSinceClose(long AsOf, PeriodCloseMark? LastClose, lo
 public sealed record PeriodCloseMark(long Id, Guid PeriodId, DateTime ClosedAt, long AsOf);
 public sealed record ChangedJournal(Guid JournalId, long JournalNumber, DateOnly Date, DateTime PostedAt, string? Description,
     Guid? ReversesJournalId, decimal Amount);
+
+public sealed record CompanyProfile(DateOnly On, Profile.Setting[] Definitions, ProfileEntry[] Entries, FigureEntry[] Figures, Location[] Locations,
+    DateOnly? RegisteredOn, DateOnly? OperationsBeganOn, DateOnly? ClosedOn, string[] Warnings);
+public sealed record ProfileEntry(Guid Id, string Setting, DateOnly EffectiveFrom, string Value, string? Note, string? SavedBy, DateTime SavedAt,
+    DateTime? WithdrawnAt, string? WithdrawReason, bool InForce);
+public sealed record FigureEntry(Guid Id, int FiscalYear, decimal? TotalAssets, decimal? TotalLiabilities, decimal? LandAmount, decimal? GrossSales,
+    decimal? NetTaxableIncome, bool IsFinal, string? Note, DateTime SavedAt, DateTime? WithdrawnAt, string? WithdrawReason, bool InForce);
+public sealed record Location(Guid Id, string Name, string City, bool IsHeadOffice, DateOnly? OpenedOn, DateOnly? ClosedOn);

@@ -341,12 +341,17 @@ public sealed class OpsTests : IAsyncLifetime
         Need();
         var (x, store, path) = await Books();
         await _pg.Draft(x, 1, 1, period: await NextPeriod(x), date: "2026-02-10");
+        // the company profile travels with the books, and its history keeps growing after the load
+        const string entry = "INSERT INTO gl.profile_entry (legal_entity_id, setting, effective_from, value) VALUES";
+        await Sql($"{entry} ('{x.Entity}', 'books', '2026-01-01', 'manual')");
         var zip = Path.Combine(_dir, "export.zip");
         await FullExport.Write(_pg.OwnerConn, store, zip);
 
         var target = await EmptyDatabase();
         var restored = new Store();
         await FullExport.Import(target, zip, restored);
+        await Sql($"{entry} ('{x.Entity}', 'books', '2026-01-01', 'computerized')", target);
+        Assert.Equal("computerized", await One<string>($"SELECT value FROM gl.profile_entry WHERE legal_entity_id = '{x.Entity}' ORDER BY seq DESC LIMIT 1", target));
         const string balances = "SELECT string_agg(account_id::text || ' ' || func_debit || ' ' || func_credit, ';' ORDER BY journal_id, line_no) FROM gl.journal_line";
         Assert.Equal(await One<string>(balances), await One<string>(balances, target));
         Assert.Equal("OK OK", await One<string>($"SELECT gl.verify_chain('{x.Ledger}') || ' ' || gl.verify_audit()", target));

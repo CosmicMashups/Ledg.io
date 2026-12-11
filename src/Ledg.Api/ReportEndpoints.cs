@@ -16,7 +16,7 @@ public static class ReportEndpoints
     private static readonly string[] AccountTypes = ["asset", "liability", "equity", "revenue", "expense"];
 
     private sealed record Ledger(NpgsqlDataSource Db, Guid Entity, Guid Id, string Name, string? RegistrationNo, string Currency, long Head,
-        string? Address, string? Tin, bool? VatRegistered, string User);
+        string? Address, string? Tin, string User, List<(DateOnly From, bool Vat)> TaxStatus);
     private sealed record Balance(Guid AccountId, string Code, string Name, string AccountType, bool IsProfitAndLoss, decimal Prior, decimal Opening, decimal Debit, decimal Credit);
 
     public static void MapReports(this WebApplication app)
@@ -229,8 +229,9 @@ public static class ReportEndpoints
     private static ReportSheet Sheet(Ledger ledger, string title, DateOnly from, DateOnly to, string asOfLabel, long asOf, string[] columns, List<object?[]> rows)
     {
         // RMC 5-2021 Annex B item 4 asks for these on every printout
+        var vat = ledger.TaxStatus.Where(t => t.From <= to).Select(t => (bool?)t.Vat).FirstOrDefault();
         List<(string, object)> header = [("Registered name", ledger.Name), ("Registered address", ledger.Address ?? "(not set)"),
-            (ledger.Tin is null || ledger.VatRegistered is null ? "TIN" : ledger.VatRegistered.Value ? "VAT REG TIN" : "NON-VAT REG TIN", ledger.Tin ?? "(not set)")];
+            (ledger.Tin is null || vat is null ? "TIN" : vat.Value ? "VAT REG TIN" : "NON-VAT REG TIN", ledger.Tin ?? "(not set)")];
         if (ledger.RegistrationNo is not null) header.Add(("Registration no.", ledger.RegistrationNo));
         header.AddRange([("Currency", ledger.Currency),
             ("Period", new Span(from, to)), (asOfLabel, asOf),
@@ -248,7 +249,7 @@ public static class ReportEndpoints
         var found = await Db.Query(db,
             """
             SELECT l.id, e.name, e.registration_no, e.functional_currency, coalesce(c.head_seq, 0) AS head,
-                   e.registered_address, e.tin, e.vat_registered,
+                   e.registered_address, e.tin,
                    (SELECT coalesce(u.email, u.subject) FROM iam.app_user u WHERE u.id = @u) AS generated_by
               FROM gl.ledger l JOIN gl.legal_entity e ON e.id = l.legal_entity_id LEFT JOIN gl.ledger_chain c ON c.ledger_id = l.id
              WHERE l.legal_entity_id = @e AND l.is_leading
@@ -256,7 +257,12 @@ public static class ReportEndpoints
         if (found.Count == 0) return Results.NotFound();
         var r = found[0];
         var ledger = new Ledger(db, entityId, (Guid)r["id"]!, (string)r["name"]!, (string?)r["registration_no"], (string)r["functional_currency"]!, (long)r["head"]!,
-            (string?)r["registered_address"], (string?)r["tin"], (bool?)r["vat_registered"], (string)r["generated_by"]!);
+            (string?)r["registered_address"], (string?)r["tin"], (string)r["generated_by"]!,
+            // newest first, so the first one on or before a date is the status in force then
+            (await Db.Query(db,
+                "SELECT effective_from, value FROM gl.profile_entry WHERE legal_entity_id = @e AND setting = @s AND withdrawn_at IS NULL ORDER BY effective_from DESC, seq DESC",
+                ct, ("e", entityId), ("s", Profile.BusinessTax)))
+                .Select(t => ((DateOnly)t["effective_from"]!, (string)t["value"]! == "vat")).ToList());
         var at = asOf ?? ledger.Head;
         return at < 0 || at > ledger.Head ? BadAsOf(ledger.Head) : await work(ledger, at);
     }

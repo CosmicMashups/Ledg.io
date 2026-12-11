@@ -298,11 +298,14 @@ public partial class PostingTests
         Assert.Contains("TIN,(not set)", tb);
 
         var settings = w.Root + "/settings";
-        foreach (var bad in new object[] { new { tin = "123456789" }, new { tin = "123-456-789-000" , vatRegistered = true, registeredAddress = " " } })
+        foreach (var bad in new object[] { new { tin = "123456789" }, new { tin = "123-456-789-000" , registeredAddress = " " } })
             Assert.NotEqual(HttpStatusCode.OK, (await w.Send(HttpMethod.Put, settings, w.Admin, bad)).Status);
-        Assert.Equal(HttpStatusCode.Forbidden, (await w.Send(HttpMethod.Put, settings, w.Approver, new { vatRegistered = true })).Status);
-        var set = await w.Send(HttpMethod.Put, settings, w.Admin, new { registeredAddress = "1 Rizal St, Manila", tin = "123-456-789-00000", vatRegistered = true });
+        Assert.Equal(HttpStatusCode.Forbidden, (await w.Send(HttpMethod.Put, settings, w.Approver, new { registeredAddress = "x" })).Status);
+        var set = await w.Send(HttpMethod.Put, settings, w.Admin, new { registeredAddress = "1 Rizal St, Manila", tin = "123-456-789-00000" });
         Assert.True(set.Status == HttpStatusCode.OK, set.Text);
+        async Task Tax(string value) => Assert.Equal(HttpStatusCode.OK, (await w.Send(HttpMethod.Post, w.Root + "/profile/entries", w.Admin,
+            new { setting = "business_tax", effectiveFrom = "2026-01-01", value })).Status);
+        await Tax("vat");
 
         foreach (var path in Books(w))
         {
@@ -319,7 +322,7 @@ public partial class PostingTests
         Assert.Contains("Account Code,Account Title,Date,Reference,Brief Description/Explanation,Debit,Credit,Balance", ledger);
         Assert.Contains(",Total,100.00,100.00,", ledger);
 
-        await w.Send(HttpMethod.Put, settings, w.Admin, new { vatRegistered = false });
+        await Tax("percentage");
         Assert.Contains("NON-VAT REG TIN,123-456-789-00000", await Csv(w, Books(w)[0]));
     }
 
