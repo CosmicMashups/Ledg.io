@@ -1,0 +1,33 @@
+# Nightly backup, document copy, digests and alarms. Off until the repository variable LEDG_OPS_ENABLED is "true".
+# Settings: docs/operations/RESTORE_RUNBOOK.md. One GitHub environment per deployment holds its secrets.
+name: nightly
+on:
+  schedule: [{ cron: '0 18 * * *' }]   # 02:00 in the Philippines
+  workflow_dispatch:
+jobs:
+  ops:
+    if: vars.LEDG_OPS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      LEDG_MIGRATOR_CONNECTION: ${{ secrets.LEDG_MIGRATOR_CONNECTION }}
+      LEDG_VAULT: ${{ secrets.LEDG_VAULT }}
+      RCLONE_CONFIG_OFFSITE_TYPE: s3
+      RCLONE_CONFIG_OFFSITE_PROVIDER: ${{ secrets.OFFSITE_PROVIDER }}
+      RCLONE_CONFIG_OFFSITE_ENDPOINT: ${{ secrets.OFFSITE_ENDPOINT }}
+      RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${{ secrets.OFFSITE_ACCESS_KEY_ID }}
+      RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${{ secrets.OFFSITE_SECRET_ACCESS_KEY }}
+      LEDG_BACKUP_RECIPIENT: ${{ vars.LEDG_BACKUP_RECIPIENT }}
+      LEDG_STORAGE_URL: ${{ secrets.LEDG_STORAGE_URL }}
+      LEDG_STORAGE_SERVICE_KEY: ${{ secrets.LEDG_STORAGE_SERVICE_KEY }}
+      LEDG_SMTP_HOST: ${{ secrets.LEDG_SMTP_HOST }}
+      LEDG_SMTP_USER: ${{ secrets.LEDG_SMTP_USER }}
+      LEDG_SMTP_PASSWORD: ${{ secrets.LEDG_SMTP_PASSWORD }}
+      LEDG_SMTP_FROM: ${{ secrets.LEDG_SMTP_FROM }}
+      LEDG_ALERT_TO: ${{ secrets.LEDG_ALERT_TO }}
+      LEDG_HEARTBEAT_URL: ${{ secrets.LEDG_HEARTBEAT_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t ledg:ops .
+      # pass through every variable above without putting a value on the command line
+      - run: docker run --rm $(env | grep -oE '^(LEDG|RCLONE_CONFIG)_[A-Z_]+' | sed 's/^/-e /') ledg:ops job nightly

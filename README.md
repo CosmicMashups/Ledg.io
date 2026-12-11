@@ -1,5 +1,5 @@
 # Ledg
-From-scratch ASP.NET Core API over PostgreSQL, one container. A background worker is planned but does not exist yet. See [`docs/`](docs/README.md) for plan, architecture, decisions, POC results and the Phase 1 slice plan.
+From-scratch ASP.NET Core API over PostgreSQL, one container. Scheduled work runs as commands of the same image. See [`docs/`](docs/README.md) for plan, architecture, decisions, POC results and the Phase 1 slice plan.
 
 - `db/migrations/` forward-only SQL; embedded in `Ledg.Migrations`; `dotnet Ledg.Api.dll migrate` applies them (env `LEDG_MIGRATOR_CONNECTION`).
 - The application role `ledg_app` is created NOLOGIN by migration 0001; provisioning enables login and sets its password from a secret.
@@ -12,5 +12,6 @@ From-scratch ASP.NET Core API over PostgreSQL, one container. A background worke
 
 - Reports and printable books, and the entity details they need (`PUT /settings`): see [`docs/delivery/S5_RULE_MATRIX.md`](docs/delivery/S5_RULE_MATRIX.md). PDF output needs `fonts-dejavu-core` on Linux (the image has it).
 - Documents on journals: `LEDG_STORAGE_URL` (`https://<project-ref>.supabase.co`), `LEDG_STORAGE_SERVICE_KEY` (server only), optional `LEDG_STORAGE_BUCKET` (default `ledg-documents`, private) and `LEDG_MAX_DOCUMENT_BYTES`. Without the first two, document calls answer 503. See [`docs/delivery/S6_RULE_MATRIX.md`](docs/delivery/S6_RULE_MATRIX.md).
+- Backups, alarms, restore, export: `job nightly`, `restore`, `export`, `import`, `verify`; see [`docs/operations/RESTORE_RUNBOOK.md`](docs/operations/RESTORE_RUNBOOK.md).
 
 `ledg-poc/` holds the throw-away proof-of-concept spike and its results; it is not part of the product build.

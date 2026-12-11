@@ -20,7 +20,7 @@ Out (later phases): AP/AR, bank, tax, fixed assets, payroll accounting, Expens.i
 | S6 | Documents: private Storage bucket, API-issued short-lived signed URLs, metadata + SHA-256 verified on upload, attach to journal | M | upload/download authorised by Ledg permissions only; hash mismatch rejected |
 | S7 | SPA (React + TypeScript + Vite, client generated from OpenAPI): login, COA, journal entry, post/reverse, period close, trial balance, GL inquiry, document attach | L | an accountant can run the workflow end to end without the database |
 | S8 | Operations: nightly encrypted dump off-site and a tested restore, Storage object copy, hash-chain digest exported at each period close (stored outside the database), alarms (database size, idle pause, failed jobs), restore runbook | M | one full restore drill into a fresh project succeeds and the chain verifies |
-| S9 | Deployment: Render staging and production services, secrets, Singapore region, rollback, runbook for applying migrations to two deployments | M | tagged release deploys to staging then production; startup deployment live |
+| S9 | Deployment: Render staging and production services, secrets, Singapore region, rollback, runbook for applying migrations to two deployments | M | tagged release deploys to staging then production; client deployment live (owner, 2026-12-11: client first, startup later; see `../operations/CLIENT_SETUP.md`) |
 
 Suggested order: S0, S1, then S2 and S3 in parallel in effort terms (one developer: S2 first), S4, S5, S7 in thin increments alongside S4/S5, S6, S8, S9. Deploy to staging from S0 onward so hosting surprises appear early.
 
@@ -59,6 +59,9 @@ Records may reference Expens.io Business and/or HRIS (payroll), but Ledg.io must
 - Soft-close, close checklist and close blockers (FR-GL-037, 039, 040).
 - Year-end close and opening balance carry-forward (FR-GL-042).
 - Control-account restrictions (FR-GL-005/006), which wait for subledgers.
+
+## Compliance calendar and reminders (added 2026-12-11, not scheduled)
+`PLAN.md` 4.6.3 (FR-CAL, FR-NTF) and `FILING_CATALOGUE.md`. P1, no work package yet (DEC-037). It needs an email sender and a scheduled job, and due dates verified by a CPA or tax practitioner (D10).
 
 ## Exit criteria (from PLAN.md Phase 1) and their evidence
 - Balanced journal posting is atomic: POC-1 tests 1.1-1.3, 1.10 via the API.

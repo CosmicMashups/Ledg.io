@@ -16,6 +16,8 @@ public interface IDocumentStore
     Task<Stream?> Open(string path, CancellationToken ct);
     /// <summary>Removes the file. Removing a missing file succeeds.</summary>
     Task Delete(string path, CancellationToken ct);
+    /// <summary>Stores a file from the server, for a restore. Putting the same path again replaces it.</summary>
+    Task Put(string path, Stream content, string contentType, CancellationToken ct);
 }
 
 /// <summary>
@@ -45,6 +47,18 @@ public sealed class SupabaseDocumentStore(HttpClient http, string projectUrl, st
     {
         using var response = await Send(HttpMethod.Delete, $"/object/{bucket}/{path}", null, HttpCompletionOption.ResponseContentRead, ct);
         if (!await Missing(response, ct)) response.EnsureSuccessStatusCode();
+    }
+
+    public async Task Put(string path, Stream content, string contentType, CancellationToken ct)
+    {
+        var body = new StreamContent(content);
+        body.Headers.TryAddWithoutValidation("Content-Type", contentType);
+        var request = new HttpRequestMessage(HttpMethod.Post, $"{_base}/object/{bucket}/{path}") { Content = body };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", serviceKey);
+        request.Headers.Add("apikey", serviceKey);
+        request.Headers.Add("x-upsert", "true");
+        using var response = await http.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
     }
 
     private async Task<string> Signed(string url, object body, string property, CancellationToken ct)

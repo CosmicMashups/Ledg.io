@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Ledg.Api.Auth;
+using Ledg.Api.Ops;
 using Npgsql;
 
 namespace Ledg.Api;
@@ -66,12 +67,33 @@ public static class LedgerEndpoints
                 return Results.Ok(new { digest });
             });
             if (digest is not null && result is IStatusCodeHttpResult { StatusCode: 200 })
-                logs.CreateLogger("Ledg.Digest").LogInformation("Period {Period} of entity {Entity} closed with digest {Digest}", id, entityId, JsonSerializer.Serialize(digest));
+            {
+                var log = logs.CreateLogger("Ledg.Digest");
+                log.LogInformation("Period {Period} of entity {Entity} closed with digest {Digest}", id, entityId, JsonSerializer.Serialize(digest));
+                await StoreDigests(http, log);
+            }
             return result;
         });
 
         entity.MapPost("/periods/{id:guid}/reopen", (Guid entityId, Guid id, ReopenRequest body, HttpContext http, CancellationToken ct) =>
             Call(http, entityId, LedgerAction.ReopenPeriod, "accounting_period", id, "SELECT gl.reopen_period(@id, @arg)", body.Reason ?? "", ct));
+    }
+
+    /// <summary>
+    /// Writes the close's digest to the vault straight away, when one is configured. The period is already closed, so a
+    /// failure is recorded for the alarms and the nightly job writes it again; the request still succeeds.
+    /// </summary>
+    private static async Task StoreDigests(HttpContext http, ILogger log)
+    {
+        var target = http.RequestServices.GetRequiredService<IConfiguration>()["LEDG_VAULT"];
+        if (string.IsNullOrWhiteSpace(target)) return;
+        var db = http.RequestServices.GetRequiredService<NpgsqlDataSource>();
+        try
+        {
+            await Jobs.Once(db, "digests", DateTimeOffset.UtcNow.ToString("O"),
+                async () => $"{await Digests.Export(db, Vault.Open(target))} new").WaitAsync(TimeSpan.FromSeconds(30));
+        }
+        catch (Exception e) { log.LogError(e, "The close digest was not stored outside the database."); }
     }
 
     /// <summary>One database function on one record.</summary>

@@ -26,6 +26,9 @@ if (args.Length > 0 && args[0] == "create-admin")
     return;
 }
 
+// scheduled jobs, backup, restore, export: the same image, run by a scheduler or an operator
+if (Ledg.Api.Ops.OpsCommand.Handles(args)) { Environment.ExitCode = await Ledg.Api.Ops.OpsCommand.Run(args); return; }
+
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders().AddJsonConsole();   // one JSON object per line for the host's log viewer
 var appConn = builder.Configuration["LEDG_DB_CONNECTION"] ?? Environment.GetEnvironmentVariable("LEDG_DB_CONNECTION");

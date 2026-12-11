@@ -18,4 +18,22 @@ public static class Provisioning
         cmd.Parameters.AddWithValue("e", (object?)email ?? DBNull.Value);
         return (Guid)(await cmd.ExecuteScalarAsync(ct))!;
     }
+
+    /// <summary>
+    /// After a restore into a new identity project, points an existing user at their new login. Roles and history stay;
+    /// the change is on the audit chain.
+    /// </summary>
+    public static async Task RelinkAsync(string connectionString, string email, string issuer, string subject, CancellationToken ct = default)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        await using var cmd = new NpgsqlCommand("UPDATE iam.app_user SET issuer = @i, subject = @s WHERE lower(email) = lower(@e)", conn, tx);
+        cmd.Parameters.AddWithValue("i", issuer);
+        cmd.Parameters.AddWithValue("s", subject);
+        cmd.Parameters.AddWithValue("e", email);
+        var changed = await cmd.ExecuteNonQueryAsync(ct);
+        if (changed != 1) throw new InvalidOperationException($"{changed} users have the email {email}; nothing was changed.");
+        await tx.CommitAsync(ct);
+    }
 }
