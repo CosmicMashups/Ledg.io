@@ -6,7 +6,7 @@ import { NoCompany, useCompany } from '@/frame/company'
 import { accountTypes, capital, findAccounts, parentChoices, tree } from '@/lib/accounts'
 import { problemText } from '@/lib/problem'
 import { Button, Field } from '@/ui/controls'
-import { Check, Loading, PageHead, Panel, Select, Split, Table, useLoad } from '@/ui/layout'
+import { Check, Loading, PageHead, Panel, Select, Split, Table, useLoad, useSort } from '@/ui/layout'
 import { useTitle } from './pages'
 
 type Account = components['schemas']['Account']
@@ -22,7 +22,8 @@ export function Accounts({ isAdmin }: { isAdmin: boolean }) {
   const [open, setOpen] = useState<Open>()
   const [search, setSearch] = useState('')
   const all = accounts.data ?? []
-  const rows = findAccounts(tree(all), search)
+  const order = useSort<Account & { depth: number }>([(a) => a.code, (a) => a.name, (a) => a.accountType, (a) => a.normalBalance, (a) => (a.isActive ? 'Active' : 'Inactive')])
+  const rows = order.apply(findAccounts(tree(all), search))
   const close = () => setOpen(undefined)
   const done = (message: string) => {
     close()
@@ -52,10 +53,10 @@ export function Accounts({ isAdmin }: { isAdmin: boolean }) {
                   {accounts.failed && <Loading failed what="accounts" retry={accounts.reload} />}
                   <Field label="Find by code or name" type="search" value={search} onChange={setSearch} />
                   <div className="mt-3">
-                    <Table label="Chart of accounts" head={['Code', 'Name', 'Type', 'Normal balance', 'Status', ...(isAdmin ? ['Action'] : [])]}>
+                    <Table order={order} label="Chart of accounts" head={['Code', 'Name', 'Type', 'Normal balance', 'Status', ...(isAdmin ? ['Action'] : [])]}>
                       {rows.map((a) => (
                         <tr key={a.id} className={a.isActive ? '' : 'text-muted'}>
-                          <td className="whitespace-nowrap" style={{ paddingLeft: `${0.5 + a.depth * 1.25}rem` }}>{a.code}</td>
+                          <td className="whitespace-nowrap" style={{ paddingLeft: `${0.5 + (order.sort ? 0 : a.depth) * 1.25}rem` }}>{a.code}</td>
                           <td>{a.name}</td>
                           <td className="whitespace-nowrap">{capital(a.accountType)}{a.isContra && ' (contra)'}</td>
                           <td>{capital(a.normalBalance)}</td>

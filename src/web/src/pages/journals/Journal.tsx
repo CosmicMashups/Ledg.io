@@ -12,7 +12,7 @@ import { journalsChanged, totalsPlace, unsaved } from '@/lib/preferences'
 import { problemText } from '@/lib/problem'
 import { Button, Field, Problem } from '@/ui/controls'
 import { Confirm } from '@/ui/confirm'
-import { Badge, Card, Loading, PageHead, useLoad } from '@/ui/layout'
+import { Badge, Card, Loading, Headers, PageHead, useLoad, useSort } from '@/ui/layout'
 import { useTitle } from '../pages'
 import { AccountPicker } from './AccountPicker'
 import { Documents } from './Documents'
@@ -98,6 +98,10 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
   const sum = totals(entry.lines, home)
   const wrong = problems(entry.lines, home)
   const found = faultsByLine(faults, entry.lines, accounts)
+  const named = (l: Line) => { const a = accounts.find((x) => x.id === l.accountId); return a ? `${a.code} ${a.name}` : '' }
+  const amount = (side: 'debit' | 'credit') => (l: Line) => (l[side] ? Number(l[side].replaceAll(',', '')) : '')
+  // lines being written keep their order; only a read journal sorts
+  const order = useSort<Line>(editable ? [] : [named, ...(foreign ? [(l: Line) => l.currency, (l: Line) => Number(l.rate)] : []), amount('debit'), amount('credit')])
 
   useEffect(() => {
     unsaved.journal = dirty
@@ -303,17 +307,16 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
         actions={editable ? <Button variant="quiet" onPress={() => addAfter(entry.lines.length - 1)}>Add line</Button> : undefined}>
       <div className="relative overflow-x-auto" tabIndex={editable ? undefined : 0} role={editable ? undefined : 'region'} aria-label={editable ? undefined : 'Lines'}>
         <table ref={table} aria-label="Lines" className="w-full min-w-[36rem] border-collapse text-left [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-1.5 [&_td]:align-top [&_th]:px-2 [&_th]:py-2">
+          <colgroup><col />{foreign && <><col className="w-20" /><col className="w-28" /></>}<col className="w-40" /><col className="w-40" />{editable && <col className="w-10" />}</colgroup>
           <thead>
             <tr className="border-b border-line bg-panel text-sm text-muted">
-              <th scope="col">Account</th>
-              {foreign && <><th scope="col" className="w-20">Currency</th><th scope="col" className="w-28 text-right">Rate</th></>}
-              <th scope="col" className="w-40 text-right">Debit{!foreign && ` (${home})`}</th>
-              <th scope="col" className="w-40 text-right">Credit{!foreign && ` (${home})`}</th>
-              {editable && <th scope="col" className="w-10"><span className="sr-only">Remove</span></th>}
+              <Headers order={order} figures={foreign ? [2, 3, 4] : [1, 2]}
+                head={['Account', ...(foreign ? ['Currency', 'Rate'] : []), `Debit${foreign ? '' : ` (${home})`}`, `Credit${foreign ? '' : ` (${home})`}`,
+                  ...(editable ? [<span className="sr-only">Remove</span>] : [])]} />
             </tr>
           </thead>
           <tbody>
-            {entry.lines.map((l, i) => {
+            {order.apply(entry.lines).map((l, i) => {
               const n = i + 1
               const account = accounts.find((a) => a.id === l.accountId)
               const bad = l.fault || (marked ? wrong[i] : '') || found[i]

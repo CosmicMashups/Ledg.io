@@ -9,7 +9,7 @@ import { parseDate } from '@/lib/journal'
 import { money, saveFile } from '@/lib/money'
 import { problemText } from '@/lib/problem'
 import { Button, Field, Problem } from '@/ui/controls'
-import { Badge, Card, Loading, PageHead, Select, Table, Tabs, useLoad } from '@/ui/layout'
+import { Badge, Card, Loading, PageHead, Select, Table, Tabs, useLoad, useSort } from '@/ui/layout'
 import { useEnterOnChange } from '@/ui/motion'
 import { useTitle } from '../pages'
 
@@ -87,6 +87,10 @@ function TrialBalance() {
     ? api.GET('/api/entities/{entityId}/reports/trial-balance', { params: { path: { entityId }, query: { periodId } } })
     : { data: undefined }), `${entityId} ${periodId}`)
 
+  type Row = NonNullable<typeof tb.data>['rows'][number]
+  // accounts sort within their type, so the subtotals stay true
+  const order = useSort<Row>([(r) => `${r.code} ${r.name}`, ...columns.map((c) => (r: Row) => Number(r[c]))])
+
   if (!periods.data) return <Loading failed={periods.failed} what="periods" retry={periods.reload} />
   if (!periods.data.length) return <p>No fiscal year yet, so there is nothing to report.</p>
   const t = tb.data
@@ -105,13 +109,13 @@ function TrialBalance() {
       <div className="mt-4">
         {!t ? <Loading failed={tb.failed} what="trial balance" retry={tb.reload} />
           : !t.rows.length ? <p>Nothing is posted up to this period.</p> : (
-            <Table flush label="Trial balance" figures={[1, 2, 3, 4]} head={['Account', `Opening (${t.currency})`, 'Debit', 'Credit', 'Closing']}>
+            <Table order={order} flush label="Trial balance" figures={[1, 2, 3, 4]} head={['Account', `Opening (${t.currency})`, 'Debit', 'Credit', 'Closing']}>
               {kinds.map(([kind, name]) => {
                 const of = t.rows.filter((r) => r.accountType === kind)
                 return !of.length ? null : (
                   <Fragment key={kind}>
                     <tr className="bg-panel/50"><th scope="rowgroup" colSpan={5} className="border-b border-line px-4 py-1.5 text-left text-sm">{name}</th></tr>
-                    {of.map((r) => (
+                    {order.apply(of).map((r) => (
                       <tr key={r.accountId}>
                         <td className="pl-8!"><Link className="underline" to={`/reports/general-ledger?account=${r.accountId}&from=${t.from}&to=${t.to}`}>{r.code} {r.name}</Link></td>
                         {columns.map((c) => <td key={c} className="text-right">{money(r[c])}</td>)}
@@ -171,6 +175,9 @@ function GeneralLedger() {
     return { data }
   }, ask)
 
+  type Entry = NonNullable<typeof ledger.data>['rows'][number]
+  const order = useSort<Entry>([(r) => r.date, (r) => Number(r.journalNumber), (r) => r.description || '', (r) => Number(r.debit), (r) => Number(r.credit), (r) => Number(r.balance)])
+
   if (!accounts.data) return <Loading failed={accounts.failed} what="accounts" retry={accounts.reload} />
   const g = ledger.data
   const pages = g ? Math.max(1, Math.ceil(Number(g.total) / Number(g.pageSize))) : 1
@@ -187,9 +194,9 @@ function GeneralLedger() {
         {!accountId || !from || !to ? <p>Choose an account and both dates.</p>
           : !g ? (refused.ask === ask && refused.text ? <Problem>{refused.text}</Problem> : <Loading failed={ledger.failed} what="ledger" retry={ledger.reload} />) : (
             <>
-              <Table flush label="General ledger" figures={[3, 4, 5]} head={['Date', 'Journal', 'Description', `Debit (${g.currency})`, 'Credit', 'Balance']}>
+              <Table order={order} flush label="General ledger" figures={[3, 4, 5]} head={['Date', 'Journal', 'Description', `Debit (${g.currency})`, 'Credit', 'Balance']}>
                 <tr><td colSpan={5}>Opening balance</td><td className="text-right">{money(g.openingBalance)}</td></tr>
-                {g.rows.map((r) => (
+                {order.apply(g.rows).map((r) => (
                   <tr key={`${r.journalId} ${r.lineNo}`}>
                     <td className="whitespace-nowrap">{showDate(r.date)}</td>
                     <td className="whitespace-nowrap"><Link className="underline" to={`/journals/${r.journalId}`}>GJ-{r.journalNumber}</Link></td>
@@ -202,7 +209,7 @@ function GeneralLedger() {
                   {[g.debit, g.credit, g.closingBalance].map((v, i) => <td key={i} className="text-right">{money(v)}</td>)}
                 </tr>
               </Table>
-              {pages > 1 && <Pager page={page} pages={pages} go={setPage} />}
+              {pages > 1 && <Pager page={page} pages={pages} go={setPage} sorted={!!order.sort} />}
             </>
           )}
       </div>
@@ -210,11 +217,11 @@ function GeneralLedger() {
   )
 }
 
-function Pager({ page, pages, go }: { page: number; pages: number; go: (page: number) => void }) {
+function Pager({ page, pages, go, sorted }: { page: number; pages: number; go: (page: number) => void; sorted: boolean }) {
   return (
     <div className="mt-3 flex items-center gap-3">
       <Button variant="quiet" isDisabled={page === 1} onPress={() => go(page - 1)}>Previous</Button>
-      <p role="status">Page {page} of {pages}</p>
+      <p role="status">Page {page} of {pages}{sorted && '. Sorting covers this page only.'}</p>
       <Button variant="quiet" isDisabled={page >= pages} onPress={() => go(page + 1)}>Next</Button>
     </div>
   )
@@ -226,6 +233,7 @@ function Changes() {
   const [page, setPage] = useState(1)
   const changes = useLoad(() => api.GET('/api/entities/{entityId}/reports/changes-since-close', { params: { path: { entityId }, query: { page } } }), `${entityId} ${page}`)
   const c = changes.data
+  const order = useSort<NonNullable<typeof c>['journals'][number]>([(j) => j.date, (j) => Number(j.journalNumber), (j) => j.description || '', (j) => Number(j.amount)])
   if (!c) return <Loading failed={changes.failed} what="changes" retry={changes.reload} />
   if (!c.lastClose) return <p>No period has been closed yet, so there is nothing to compare with.</p>
   const pages = Math.max(1, Math.ceil(Number(c.total) / Number(c.pageSize)))
@@ -234,8 +242,8 @@ function Changes() {
       <p>Posted since the close of {new Date(c.lastClose.closedAt).toLocaleString('en-GB')}.</p>
       {!c.journals.length ? <p className="mt-2">Nothing has been posted since.</p> : (
         <div className="mt-3">
-          <Table flush label="Changes since close" figures={[3]} head={['Date', 'Journal', 'Description', 'Amount']}>
-            {c.journals.map((j) => (
+          <Table order={order} flush label="Changes since close" figures={[3]} head={['Date', 'Journal', 'Description', 'Amount']}>
+            {order.apply(c.journals).map((j) => (
               <tr key={j.journalId}>
                 <td className="whitespace-nowrap">{showDate(j.date)}</td>
                 <td className="whitespace-nowrap"><Link className="underline" to={`/journals/${j.journalId}`}>GJ-{j.journalNumber}</Link></td>
@@ -246,7 +254,7 @@ function Changes() {
           </Table>
         </div>
       )}
-      {pages > 1 && <Pager page={page} pages={pages} go={setPage} />}
+      {pages > 1 && <Pager page={page} pages={pages} go={setPage} sorted={!!order.sort} />}
     </>
   )
 }

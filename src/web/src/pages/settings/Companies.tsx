@@ -5,7 +5,7 @@ import { useSession } from '@/auth/session'
 import { useCompany } from '@/frame/company'
 import { problemText } from '@/lib/problem'
 import { Button, Field } from '@/ui/controls'
-import { Check, Loading, Panel, Select, Split, Table } from '@/ui/layout'
+import { Check, Loading, Panel, Select, Split, Table, useSort } from '@/ui/layout'
 
 type Company = components['schemas']['Entity']
 
@@ -13,6 +13,7 @@ export function Companies() {
   const { state, companies, reload } = useCompany()
   const [open, setOpen] = useState<{ company?: Company }>()
   const close = () => setOpen(undefined)
+  const order = useSort<Company>([(c) => c.legalName, (c) => c.functionalCurrency, (c) => c.tin || '', (c) => (c.makerChecker ? 'Required' : 'Not required')])
   const done = (message: string) => {
     close()
     reload()
@@ -27,8 +28,8 @@ export function Companies() {
         {state !== 'ready' && !companies.length ? <Loading failed={state === 'failed'} what="companies" retry={reload} />
           : companies.length === 0 ? <p>No company yet. Add the first one to start the books.</p>
             : (
-              <Table label="Companies" head={['Legal name', 'Currency', 'TIN', 'Second person to post', 'Action']}>
-                {companies.map((c) => (
+              <Table order={order} label="Companies" head={['Legal name', 'Currency', 'TIN', 'Second person to post', 'Action']}>
+                {order.apply(companies).map((c) => (
                   <tr key={c.id}>
                     <td>{c.legalName}</td>
                     <td>{c.functionalCurrency}</td>

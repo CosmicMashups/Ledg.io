@@ -7,7 +7,7 @@ import { NoCompany, useCompany } from '@/frame/company'
 import { showDate, today } from '@/lib/dates'
 import { daysLeft, performance, recentPeriods, sum } from '@/lib/figures'
 import { money } from '@/lib/money'
-import { Badge, Card, Loading, PageHead, Table, useLoad } from '@/ui/layout'
+import { Badge, Card, Loading, PageHead, Table, useLoad, useSort } from '@/ui/layout'
 import { useEnterOnChange } from '@/ui/motion'
 import { Chart } from './Chart'
 import { useTitle } from './pages'
@@ -159,12 +159,13 @@ function Journals({ status, title, none }: { status: 'draft' | 'posted'; title: 
   const entityId = company!.id
   const list = useLoad(() => api.GET('/api/entities/{entityId}/journals', { params: { path: { entityId }, query: { status, pageSize: 5 } } }), `${entityId} ${status}`)
   const total = Number(list.data?.total ?? 0)
+  const order = useSort<NonNullable<typeof list.data>['journals'][number]>([(j) => j.accountingDate, (j) => j.description || '', (j) => Number(j.amount)])
   return (
     <Card title={title} actions={total > 5 ? <Link className="underline" to={`/journals?status=${status}`}>View all {total}</Link> : undefined}>
       {!list.data ? <div className="p-4"><Loading failed={list.failed} what={title.toLowerCase()} retry={list.reload} /></div>
         : total === 0 ? <p className="p-4 text-muted">{none}</p> : (
-          <Table flush label={title} figures={[2]} head={['Date', 'Description', `Amount (${company!.functionalCurrency})`]}>
-            {list.data.journals.map((j) => (
+          <Table order={order} flush label={title} figures={[2]} head={['Date', 'Description', `Amount (${company!.functionalCurrency})`]}>
+            {order.apply(list.data.journals).map((j) => (
               <tr key={j.id}>
                 <td className="whitespace-nowrap">{showDate(j.accountingDate)}</td>
                 <td>

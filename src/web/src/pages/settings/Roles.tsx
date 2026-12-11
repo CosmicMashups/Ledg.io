@@ -5,7 +5,7 @@ import { NoCompany, useCompany } from '@/frame/company'
 import { capital } from '@/lib/accounts'
 import { problemText } from '@/lib/problem'
 import { Problem } from '@/ui/controls'
-import { Loading, Table, useLoad } from '@/ui/layout'
+import { Loading, Table, useLoad, useSort } from '@/ui/layout'
 
 const roles = ['viewer', 'preparer', 'approver']
 
@@ -17,6 +17,9 @@ export function Roles() {
   const members = useLoad(async () => (entityId ? api.GET('/api/entities/{entityId}/members', { params: { path: { entityId } } }) : { data: [] }), entityId)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState('')
+  const holds = (userId: string, role: string) => !!members.data?.some((m) => m.userId === userId && m.role === role)
+  // ascending puts those who hold the role first
+  const order = useSort<NonNullable<typeof users.data>[number]>([(u) => u.email || u.subject, ...roles.map((role) => (u: { id: string }) => (holds(u.id, role) ? 0 : 1))])
 
   if (!company) return <NoCompany>Add a company first.</NoCompany>
   if (!users.data || !members.data)
@@ -45,12 +48,12 @@ export function Roles() {
       {(users.failed || members.failed) && <Loading failed what="roles" retry={retry} />}
       <p className="text-muted mb-3">Roles in {company.legalName}. A viewer reads, a preparer writes drafts, an approver posts. A change is saved at once.</p>
       <Problem>{problem}</Problem>
-      <Table label="Roles" head={['User', ...roles.map(capital)]}>
-        {users.data.filter((u) => !u.isDisabled).map((u) => (
+      <Table order={order} label="Roles" head={['User', ...roles.map(capital)]}>
+        {order.apply(users.data.filter((u) => !u.isDisabled)).map((u) => (
           <tr key={u.id}>
             <td className="break-all">{u.email || u.subject}</td>
             {roles.map((role) => {
-              const has = members.data!.some((m) => m.userId === u.id && m.role === role)
+              const has = holds(u.id, role)
               return (
                 <td key={role}>
                   <label className="flex min-h-6 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center">

@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useSession } from '@/auth/session'
 import { problemText } from '@/lib/problem'
 import { Button, Field, Problem } from '@/ui/controls'
-import { Loading, Panel, Split, Table, useLoad } from '@/ui/layout'
+import { Loading, Panel, Split, Table, useLoad, useSort } from '@/ui/layout'
 
 const userId = '\\s*[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\s*'
 
@@ -12,6 +12,7 @@ export function Users({ selfId }: { selfId: string }) {
   const users = useLoad(() => api.GET('/api/users'), 'users')
   const [adding, setAdding] = useState(false)
   const [problem, setProblem] = useState('')
+  const order = useSort<NonNullable<typeof users.data>[number]>([(u) => u.email || '', (u) => u.subject, (u) => (u.isAdmin ? 'Yes' : 'No'), (u) => (u.isDisabled ? 'Disabled' : 'Enabled')])
 
   const setDisabled = async (id: string, disabled: boolean) => {
     setProblem('')
@@ -45,8 +46,8 @@ export function Users({ selfId }: { selfId: string }) {
         <Problem>{problem}</Problem>
         {users.data && users.failed && <Loading failed what="users" retry={users.reload} />}
         {!users.data ? <Loading failed={users.failed} what="users" retry={users.reload} /> : (
-          <Table label="Users" head={['Email', 'User ID', 'Administrator', 'Status', 'Action']}>
-            {users.data.map((u) => (
+          <Table order={order} label="Users" head={['Email', 'User ID', 'Administrator', 'Status', 'Action']}>
+            {order.apply(users.data).map((u) => (
               <tr key={u.id}>
                 <td className="break-all">{u.email || 'No email'}</td>
                 <td className="break-all text-sm">{u.subject}</td>

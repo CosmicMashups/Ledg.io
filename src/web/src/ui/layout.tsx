@@ -2,6 +2,8 @@
 import { type ReactNode, type SelectHTMLAttributes, useCallback, useEffect, useRef, useState } from 'react'
 import { Form } from 'react-aria-components'
 import { NavLink } from 'react-router'
+import { CaretDown, CaretUp, CaretUpDown } from '@phosphor-icons/react'
+import { type Key, nextSort, type Sort, sortRows } from '@/lib/sort'
 import { Button, Problem } from './controls'
 import { enter, gsap, leave, reduced, useGSAP } from './motion'
 
@@ -132,7 +134,33 @@ export function Panel({ title, action, onSave, onClose, children }: {
   )
 }
 
-export function Table({ label, head, figures = [], flush, children }: { label: string; head: string[]; /** Columns of amounts, headed on the right. */ figures?: number[]; /** Already inside a panel. */ flush?: boolean; children: ReactNode }) {
+/** The order of one table: give it to the table, and its rows through `apply`. A column without a key does not sort. */
+export function useSort<T>(keys: Key<T>[]) {
+  const [sort, setSort] = useState<Sort>(null)
+  return { sort, sorts: (column: number) => !!keys[column], toggle: (column: number) => setSort((s) => nextSort(s, column)), apply: (rows: T[]) => sortRows(rows, sort, keys) }
+}
+
+/** The header cells of a table; one that sorts is a button. */
+export function Headers({ head, order, figures = [], className = '' }: { head: ReactNode[]; order?: SortOrder; figures?: number[]; className?: string }) {
+  return head.map((h, i) => {
+    const sorted = order?.sort?.column === i ? order.sort.direction : undefined
+    const Icon = sorted === 'ascending' ? CaretUp : sorted === 'descending' ? CaretDown : CaretUpDown
+    const right = figures.includes(i)
+    return (
+      <th key={i} scope="col" aria-sort={sorted} className={`${className} ${right ? 'text-right' : ''}`}>
+        {!order?.sorts(i) ? h : (
+          <button type="button" onClick={() => order.toggle(i)}
+            className={`-my-1.5 inline-flex min-h-9 pointer-coarse:min-h-11 min-w-6 pointer-coarse:min-w-11 cursor-pointer items-center gap-1 font-semibold hover:text-ink ${right ? 'flex-row-reverse' : ''} ${sorted ? 'text-ink' : ''}`}>
+            {h}<Icon size={12} weight="bold" aria-hidden className={sorted ? '' : 'opacity-50'} />
+          </button>
+        )}
+      </th>
+    )
+  })
+}
+type SortOrder = { sort: Sort; sorts: (column: number) => boolean; toggle: (column: number) => void }
+
+export function Table({ label, head, order, figures = [], flush, children }: { label: string; head: string[]; order?: SortOrder; /** Columns of amounts, headed on the right. */ figures?: number[]; /** Already inside a panel. */ flush?: boolean; children: ReactNode }) {
   const body = useRef<HTMLTableSectionElement>(null)
   const seen = useRef<Set<string>>(undefined)
   useGSAP(() => {
@@ -150,7 +178,7 @@ export function Table({ label, head, figures = [], flush, children }: { label: s
       <table className="w-full border-collapse text-left [&_td]:border-b [&_td]:border-line [&_td]:px-4 [&_td]:py-2.5 [&_td]:align-middle [&_tbody_tr:last-child_td]:border-b-0">
         <thead>
           <tr className="border-b border-line bg-panel">
-            {head.map((h, i) => <th key={h} scope="col" className={`px-4 py-2 text-sm font-semibold text-muted whitespace-nowrap ${figures.includes(i) ? 'text-right' : ''}`}>{h}</th>)}
+            <Headers head={head} order={order} figures={figures} className="px-4 py-2 text-sm font-semibold text-muted whitespace-nowrap" />
           </tr>
         </thead>
         <tbody ref={body}>{children}</tbody>
