@@ -30,7 +30,7 @@ export function App() {
   return (
     <CompanyProvider key={me.id} userId={me.id}>
       <Toaster position="bottom-right"
-        icons={{ success: <CheckCircle size={20} className="text-info" aria-hidden />, error: <WarningCircle size={20} className="text-error" aria-hidden /> }}
+        icons={{ success: <CheckCircle size={20} className="text-ok" aria-hidden />, error: <WarningCircle size={20} className="text-error" aria-hidden /> }}
         toastOptions={{ style: { background: 'var(--panel)', color: 'var(--ink)', border: '1px solid var(--line)' } }} />
       <CodeDialog />
       <Routes>

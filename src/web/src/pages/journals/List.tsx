@@ -8,7 +8,7 @@ import { groupJournals } from '@/lib/figures'
 import { parseDate } from '@/lib/journal'
 import { money } from '@/lib/money'
 import { Button, Field } from '@/ui/controls'
-import { Badge, Card, Loading, PageHead, Table, useLoad, useSort } from '@/ui/layout'
+import { Badge, Card, Chips, Loading, PageHead, Table, useLoad, useSort } from '@/ui/layout'
 import { useEnterOnChange } from '@/ui/motion'
 import { useTitle } from '../pages'
 
@@ -61,7 +61,7 @@ function Journals({ status, find }: { status: string; find: string }) {
       <td>
         {j.status === 'draft' ? <Badge tone="warn" icon={<PencilSimple size={12} aria-hidden />}>Draft</Badge>
           : j.reversed ? <Badge icon={<ArrowUUpLeft size={12} aria-hidden />}>Reversed</Badge>
-            : <Badge tone="info" icon={<Check size={12} weight="bold" aria-hidden />}>Posted</Badge>}
+            : <Badge tone="ok" icon={<Check size={12} weight="bold" aria-hidden />}>Posted</Badge>}
       </td>
       <td aria-hidden className="text-muted"><CaretRight size={14} /></td>
     </tr>
@@ -72,14 +72,8 @@ function Journals({ status, find }: { status: string; find: string }) {
       <PageHead title="Journals" note="Drafts first, then posted entries" />
       {!company ? <div className="mt-4"><NoCompany>Add a company in Settings first.</NoCompany></div> : (
         <Card className="mt-4">
-          <div role="group" aria-label="Status" className="flex flex-wrap gap-1 border-b border-line px-3">
-            {tabs.map(([id, text], i) => (
-              <button key={id} type="button" aria-pressed={filter.status === id} onClick={() => set({ status: id })}
-                className="-mb-px flex min-h-11 cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 text-muted hover:text-ink aria-pressed:border-brass aria-pressed:font-semibold aria-pressed:text-ink">
-                {text}
-                {counts.data && <span className="rounded-full bg-panel px-2 text-xs font-medium">{counts.data[i]}</span>}
-              </button>
-            ))}
+          <div className="border-b border-line px-4 py-3">
+            <Chips label="Status" value={filter.status} onChange={(status) => set({ status })} options={tabs.map(([id, text], i) => [id, text, counts.data?.[i]] as const)} />
           </div>
           <div className="grid items-start gap-3 border-b border-line p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
             <Field label="Search" type="search" value={filter.q} onChange={(q) => set({ q })} />

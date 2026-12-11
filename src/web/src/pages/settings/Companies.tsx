@@ -5,7 +5,7 @@ import { useSession } from '@/auth/session'
 import { useCompany } from '@/frame/company'
 import { problemText } from '@/lib/problem'
 import { Button, Field } from '@/ui/controls'
-import { Check, Loading, Panel, Select, Split, Table, useSort } from '@/ui/layout'
+import { Check, Loading, Panel, Select, Badge, Split, Table, useChips, useSort } from '@/ui/layout'
 
 type Company = components['schemas']['Entity']
 
@@ -19,6 +19,7 @@ export function Companies() {
     reload()
     toast(message)
   }
+  const second = useChips<Company>('Second person to post', companies, [['Required', (c) => c.makerChecker], ['Not required', (c) => !c.makerChecker]])
   return (
     <>
       <Button onPress={() => setOpen({})}>New company</Button>
@@ -28,17 +29,21 @@ export function Companies() {
         {state !== 'ready' && !companies.length ? <Loading failed={state === 'failed'} what="companies" retry={reload} />
           : companies.length === 0 ? <p>No company yet. Add the first one to start the books.</p>
             : (
+              <>
+              <div className="mb-3">{second.chips}</div>
               <Table order={order} label="Companies" head={['Legal name', 'Currency', 'TIN', 'Second person to post', 'Action']}>
-                {order.apply(companies).map((c) => (
+                {order.apply(companies.filter(second.keep)).map((c) => (
                   <tr key={c.id}>
                     <td>{c.legalName}</td>
                     <td>{c.functionalCurrency}</td>
-                    <td>{c.tin || 'Not set'}</td>
-                    <td>{c.makerChecker ? 'Required' : 'Not required'}</td>
+                    <td>{c.tin || <Badge tone="warn">Not set</Badge>}</td>
+                    <td><Badge tone={c.makerChecker ? 'info' : 'plain'}>{c.makerChecker ? 'Required' : 'Not required'}</Badge></td>
                     <td><Button variant="quiet" aria-label={`Edit ${c.legalName}`} onPress={() => setOpen({ company: c })}>Edit</Button></td>
                   </tr>
                 ))}
               </Table>
+              {!companies.some(second.keep) && <p role="status" className="mt-3">No company matches.</p>}
+              </>
             )}
       </Split>
     </>

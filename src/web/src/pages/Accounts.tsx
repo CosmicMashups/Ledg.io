@@ -6,7 +6,7 @@ import { NoCompany, useCompany } from '@/frame/company'
 import { accountTypes, capital, findAccounts, parentChoices, tree } from '@/lib/accounts'
 import { problemText } from '@/lib/problem'
 import { Button, Field } from '@/ui/controls'
-import { Check, Loading, PageHead, Panel, Select, Split, Table, useLoad, useSort } from '@/ui/layout'
+import { Check, Loading, PageHead, Panel, Badge, Select, Split, Table, useChips, useLoad, useSort } from '@/ui/layout'
 import { useTitle } from './pages'
 
 type Account = components['schemas']['Account']
@@ -23,7 +23,10 @@ export function Accounts({ isAdmin }: { isAdmin: boolean }) {
   const [search, setSearch] = useState('')
   const all = accounts.data ?? []
   const order = useSort<Account & { depth: number }>([(a) => a.code, (a) => a.name, (a) => a.accountType, (a) => a.normalBalance, (a) => (a.isActive ? 'Active' : 'Inactive')])
-  const rows = order.apply(findAccounts(tree(all), search))
+  const found = findAccounts(tree(all), search)
+  const type = useChips('Type', found, accountTypes.map((t) => [capital(t), (a: Account) => a.accountType === t] as const), 'All types')
+  const status = useChips<Account>('Status', found, [['Active', (a) => a.isActive], ['Inactive', (a) => !a.isActive]], 'All statuses')
+  const rows = order.apply(found.filter((a) => type.keep(a) && status.keep(a)))
   const close = () => setOpen(undefined)
   const done = (message: string) => {
     close()
@@ -52,15 +55,16 @@ export function Accounts({ isAdmin }: { isAdmin: boolean }) {
                 <>
                   {accounts.failed && <Loading failed what="accounts" retry={accounts.reload} />}
                   <Field label="Find by code or name" type="search" value={search} onChange={setSearch} />
+                  <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">{type.chips}{status.chips}</div>
                   <div className="mt-3">
                     <Table order={order} label="Chart of accounts" head={['Code', 'Name', 'Type', 'Normal balance', 'Status', ...(isAdmin ? ['Action'] : [])]}>
                       {rows.map((a) => (
                         <tr key={a.id} className={a.isActive ? '' : 'text-muted'}>
-                          <td className="whitespace-nowrap" style={{ paddingLeft: `${0.5 + (order.sort ? 0 : a.depth) * 1.25}rem` }}>{a.code}</td>
+                          <td className="whitespace-nowrap" style={{ paddingLeft: `${0.5 + (order.sort || type.on || status.on ? 0 : a.depth) * 1.25}rem` }}>{a.code}</td>
                           <td>{a.name}</td>
                           <td className="whitespace-nowrap">{capital(a.accountType)}{a.isContra && ' (contra)'}</td>
                           <td>{capital(a.normalBalance)}</td>
-                          <td>{a.isActive ? 'Active' : 'Inactive'}</td>
+                          <td><Badge tone={a.isActive ? 'ok' : 'plain'}>{a.isActive ? 'Active' : 'Inactive'}</Badge></td>
                           {isAdmin && <td><Button variant="quiet" aria-label={`Edit ${a.code} ${a.name}`} onPress={() => setOpen({ form: 'edit', account: a })}>Edit</Button></td>}
                         </tr>
                       ))}

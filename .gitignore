@@ -14,3 +14,6 @@ ledg-poc/perf/src/src_*
 *.time
 # client-specific documentation: local only, never commit
 docs/private/
+
+.vercel
+.env*

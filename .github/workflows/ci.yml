@@ -1,5 +1,9 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:   # release.yml runs the same checks on a tag
 jobs:
   build-test:
     runs-on: ubuntu-latest

@@ -254,7 +254,7 @@ function Sheet({ saved, accounts, userId, writes, posts, reload }: {
       <div>
         <PageHead title={title} crumb={<Link to="/journals" className="text-sm underline">All journals</Link>}
           badge={saved?.status === 'posted'
-            ? <Badge tone="info" icon={<Check size={12} weight="bold" aria-hidden />}>Posted</Badge>
+            ? <Badge tone="ok" icon={<Check size={12} weight="bold" aria-hidden />}>Posted</Badge>
             : saved && <Badge tone="warn" icon={<PencilSimple size={12} aria-hidden />}>Draft</Badge>} />
         {saved?.reversesJournalId && <p><Link className="underline" to={`/journals/${saved.reversesJournalId}`}>Reverses an earlier journal</Link></p>}
         {saved?.correctsJournalId && <p><Link className="underline" to={`/journals/${saved.correctsJournalId}`}>Replaces a corrected journal</Link></p>}

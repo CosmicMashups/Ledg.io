@@ -1,0 +1,18 @@
+# The API on Render, built from the Dockerfile. Each repository connects its own Blueprint and holds its own values.
+# Deploys are started by release.yml, not by a push. Settings: docs/operations/RELEASE_RUNBOOK.md.
+services:
+  - type: web
+    name: ledg-api
+    runtime: docker
+    region: singapore
+    plan: free   # sleeps when idle; choose a paid plan for production
+    autoDeployTrigger: "off"
+    healthCheckPath: /health/ready
+    envVars:
+      - { key: PORT, value: "8080" }
+      - { key: LEDG_DB_CONNECTION, sync: false }
+      - { key: LEDG_AUTH_ISSUER, sync: false }
+      - { key: LEDG_AUTH_PUBLISHABLE_KEY, sync: false }
+      - { key: LEDG_STORAGE_URL, sync: false }
+      - { key: LEDG_STORAGE_SERVICE_KEY, sync: false }
+      - { key: LEDG_STORAGE_BUCKET, value: ledg-documents }
