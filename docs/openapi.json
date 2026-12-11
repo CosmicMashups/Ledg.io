@@ -2485,7 +2485,7 @@
           "definitions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Setting"
+              "$ref": "#/components/schemas/SettingDefinition"
             }
           },
           "entries": {
@@ -3614,18 +3614,6 @@
         },
         "additionalProperties": false
       },
-      "Option": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      },
       "Period": {
         "required": [
           "id",
@@ -3811,7 +3799,14 @@
         },
         "additionalProperties": false
       },
-      "Setting": {
+      "SettingDefinition": {
+        "required": [
+          "key",
+          "group",
+          "label",
+          "kind",
+          "options"
+        ],
         "type": "object",
         "properties": {
           "key": {
@@ -3829,8 +3824,24 @@
           "options": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Option"
+              "$ref": "#/components/schemas/SettingOption"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SettingOption": {
+        "required": [
+          "value",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
           }
         },
         "additionalProperties": false

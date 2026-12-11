@@ -13,7 +13,7 @@ import { Badge, Card, Loading, PageHead, Select, Table, Tabs, useLoad, useSort }
 import { useEnterOnChange } from '@/ui/motion'
 import { useTitle } from '../pages'
 
-const tabs = [['trial-balance', 'Trial balance'], ['general-ledger', 'General ledger'], ['changes', 'Changes since close'], ['books', 'Books'], ['verify', 'Verify books']]
+const tabs: [string, string][] = [['trial-balance', 'Trial balance'], ['general-ledger', 'General ledger'], ['changes', 'Changes since close'], ['books', 'Books'], ['verify', 'Verify books']]
 
 export function Reports() {
   const { tab } = useParams()

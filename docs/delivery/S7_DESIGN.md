@@ -161,3 +161,16 @@ Approaches considered: panels on the existing sidebar (picked), a card dashboard
 - Reports: trial balance grouped by account type with subtotals.
 - Kept against the mockup: the totals bar with its buttons stays where Preferences puts it (an earlier
   owner choice); no History panel and no preparer names, which need server work.
+
+## Company profile screen (11 Dec 2026)
+
+Approved by the owner from three samples (`docs/design/mockups/company-profile-*.png`): layout B, with changes.
+Where this differs from the sections above, this wins.
+
+- Settings gains a "Company profile" tab for the chosen company. Its groups are sub-tabs under it, each with its own
+  address and a count of settings not set. One group shows at a time (the sample B stacked them with jump links).
+- Adding and changing happen in the pane that slides in from the right, with the setting's history below the form.
+- Row actions in every table are icons, not words, because the repeated words crowded the rows. Each has a name for
+  screen readers that says which row, and a tooltip with the action. Targets stay 24px with a mouse, 44px on touch.
+- Not chosen: a group list beside the table (names and dates wrapped with the pane open) and a guided list of
+  unanswered questions (one start date for many answers).

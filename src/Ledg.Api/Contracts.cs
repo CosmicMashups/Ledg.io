@@ -54,10 +54,13 @@ public sealed record PeriodCloseMark(long Id, Guid PeriodId, DateTime ClosedAt, 
 public sealed record ChangedJournal(Guid JournalId, long JournalNumber, DateOnly Date, DateTime PostedAt, string? Description,
     Guid? ReversesJournalId, decimal Amount);
 
-public sealed record CompanyProfile(DateOnly On, Profile.Setting[] Definitions, ProfileEntry[] Entries, FigureEntry[] Figures, Location[] Locations,
+public sealed record CompanyProfile(DateOnly On, SettingDefinition[] Definitions, ProfileEntry[] Entries, FigureEntry[] Figures, Location[] Locations,
     DateOnly? RegisteredOn, DateOnly? OperationsBeganOn, DateOnly? ClosedOn, string[] Warnings);
 public sealed record ProfileEntry(Guid Id, string Setting, DateOnly EffectiveFrom, string Value, string? Note, string? SavedBy, DateTime SavedAt,
     DateTime? WithdrawnAt, string? WithdrawReason, bool InForce);
 public sealed record FigureEntry(Guid Id, int FiscalYear, decimal? TotalAssets, decimal? TotalLiabilities, decimal? LandAmount, decimal? GrossSales,
     decimal? NetTaxableIncome, bool IsFinal, string? Note, DateTime SavedAt, DateTime? WithdrawnAt, string? WithdrawReason, bool InForce);
 public sealed record Location(Guid Id, string Name, string City, bool IsHeadOffice, DateOnly? OpenedOn, DateOnly? ClosedOn);
+public sealed record SettingOption(string Value, string Label);
+/// <param name="Kind">"choice", "text" or "count".</param>
+public sealed record SettingDefinition(string Key, string Group, string Label, string Kind, SettingOption[] Options);

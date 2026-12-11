@@ -5,13 +5,14 @@ import { useEnterOnChange } from '@/ui/motion'
 import { useTitle } from '../pages'
 import { Companies } from './Companies'
 import { Preferences } from './Preferences'
+import { Profile } from './Profile'
 import { Roles } from './Roles'
 import { Users } from './Users'
 
-const adminTabs = [['company', 'Company'], ['users', 'Users'], ['roles', 'Roles']]
+const adminTabs: [string, string][] = [['company', 'Company'], ['profile', 'Company profile'], ['users', 'Users'], ['roles', 'Roles']]
 
 export function Settings({ selfId, isAdmin }: { selfId: string; isAdmin: boolean }) {
-  const tabs = [...(isAdmin ? adminTabs : []), ['preferences', 'Preferences']]
+  const tabs: [string, string][] = [...(isAdmin ? adminTabs : []), ['preferences', 'Preferences']]
   const { tab } = useParams()
   useTitle('Settings')
   const content = useRef<HTMLDivElement>(null)
@@ -23,6 +24,7 @@ export function Settings({ selfId, isAdmin }: { selfId: string; isAdmin: boolean
       <Tabs label="Settings" base="/settings" tabs={tabs} />
       <div ref={content} className="mt-4">
         {tab === 'company' && <Companies />}
+        {tab === 'profile' && <Profile />}
         {tab === 'users' && <Users selfId={selfId} />}
         {tab === 'roles' && <Roles />}
         {tab === 'preferences' && <Preferences />}

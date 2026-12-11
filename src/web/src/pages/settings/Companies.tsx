@@ -1,10 +1,11 @@
+import { PencilSimple } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { components } from '@/api/schema'
 import { useSession } from '@/auth/session'
 import { useCompany } from '@/frame/company'
 import { problemText } from '@/lib/problem'
-import { Button, Field } from '@/ui/controls'
+import { Button, Field, IconButton } from '@/ui/controls'
 import { Check, Loading, Panel, Select, Split, Table, useSort } from '@/ui/layout'
 
 type Company = components['schemas']['Entity']
@@ -35,7 +36,7 @@ export function Companies() {
                     <td>{c.functionalCurrency}</td>
                     <td>{c.tin || 'Not set'}</td>
                     <td>{c.makerChecker ? 'Required' : 'Not required'}</td>
-                    <td><Button variant="quiet" aria-label={`Edit ${c.legalName}`} onPress={() => setOpen({ company: c })}>Edit</Button></td>
+                    <td><IconButton label={`Edit ${c.legalName}`} tip="Edit" icon={<PencilSimple size={18} aria-hidden />} onPress={() => setOpen({ company: c })} /></td>
                   </tr>
                 ))}
               </Table>
@@ -74,21 +75,15 @@ function CompanySettings({ company, onClose, onDone }: { company: Company; onClo
   const { api } = useSession()
   return (
     <Panel title={`Edit ${company.legalName}`} action="Save changes" onClose={onClose} onSave={async (v) => {
-      const vat = String(v.get('vat'))
       const { error, response } = await api.PUT('/api/entities/{entityId}/settings', {
         params: { path: { entityId: company.id } },
-        body: { registeredAddress: String(v.get('address')).trim(), tin: String(v.get('tin')).trim(), makerChecker: v.has('maker'), vatRegistered: vat ? vat === 'yes' : null },
+        body: { registeredAddress: String(v.get('address')).trim(), tin: String(v.get('tin')).trim(), makerChecker: v.has('maker') },
       })
       if (!response.ok) return problemText(error, response.status)
       onDone('Company saved')
     }}>
       <Field label="Registered address" name="address" defaultValue={company.registeredAddress ?? ''} hint="Printed on reports." />
       <Field label="TIN" name="tin" defaultValue={company.tin ?? ''} />
-      <Select label="VAT registered" name="vat" defaultValue={company.vatRegistered == null ? '' : company.vatRegistered ? 'yes' : 'no'}>
-        {company.vatRegistered == null && <option value="">Not set</option>}
-        <option value="yes">Yes</option>
-        <option value="no">No</option>
-      </Select>
       <Check label="A second person must post each entry" name="maker" defaultChecked={company.makerChecker} />
     </Panel>
   )

@@ -1,18 +1,16 @@
+using Ledg.Api.Contracts;
+
 namespace Ledg.Api;
 
 /// <summary>The settings a company profile may hold. The screen is drawn from this list.</summary>
 public static class Profile
 {
-    public sealed record Option(string Value, string Label);
-    /// <param name="Kind">"choice", "text" or "count".</param>
-    public sealed record Setting(string Key, string Group, string Label, string Kind, Option[] Options);
-
     public const string BusinessTax = "business_tax";
 
     /// <summary>PLACEHOLDER threshold, from secondary sources; to be confirmed with a CPA (D10).</summary>
     public const decimal VatThreshold = 3_000_000;
 
-    public static readonly Setting[] Settings =
+    public static readonly SettingDefinition[] Settings =
     [
         Choice("legal_form", "Business", "Legal form", ("sole_proprietor", "Sole proprietorship"), ("partnership", "Partnership"),
             ("corporation", "Corporation"), ("opc", "One-person corporation"), ("cooperative", "Cooperative"),
@@ -72,9 +70,9 @@ public static class Profile
         };
     }
 
-    private static Setting Choice(string key, string group, string label, params (string Value, string Label)[] options)
-        => new(key, group, label, "choice", options.Select(o => new Option(o.Value, o.Label)).ToArray());
-    private static Setting YesNo(string key, string group, string label) => Choice(key, group, label, ("yes", "Yes"), ("no", "No"));
-    private static Setting Text(string key, string group, string label) => new(key, group, label, "text", []);
-    private static Setting Count(string key, string group, string label) => new(key, group, label, "count", []);
+    private static SettingDefinition Choice(string key, string group, string label, params (string Value, string Label)[] options)
+        => new(key, group, label, "choice", options.Select(o => new SettingOption(o.Value, o.Label)).ToArray());
+    private static SettingDefinition YesNo(string key, string group, string label) => Choice(key, group, label, ("yes", "Yes"), ("no", "No"));
+    private static SettingDefinition Text(string key, string group, string label) => new(key, group, label, "text", []);
+    private static SettingDefinition Count(string key, string group, string label) => new(key, group, label, "count", []);
 }

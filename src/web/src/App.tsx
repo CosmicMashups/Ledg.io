@@ -42,7 +42,7 @@ export function App() {
           <Route path="accounts" element={<Accounts isAdmin={me.isAdmin} />} />
           <Route path="reports/:tab?" element={<Reports />} />
           <Route path="periods" element={<Periods isAdmin={me.isAdmin} />} />
-          <Route path="settings/:tab?" element={<Settings selfId={me.id} isAdmin={me.isAdmin} />} />
+          <Route path="settings/:tab?/:section?" element={<Settings selfId={me.id} isAdmin={me.isAdmin} />} />
           <Route path="password" element={<ChangePassword />} />
           <Route path="*" element={<NotBuilt title="Page not found" />} />
         </Route>

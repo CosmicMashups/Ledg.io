@@ -8,7 +8,7 @@ import { Button, Problem } from './controls'
 import { enter, gsap, leave, reduced, useGSAP } from './motion'
 
 /** Links to the parts of one screen, each with its own address. */
-export function Tabs({ label, base, tabs }: { label: string; base: string; tabs: string[][] }) {
+export function Tabs({ label, base, tabs }: { label: string; base: string; tabs: [id: string, text: ReactNode][] }) {
   return (
     <nav aria-label={label} className="mt-3 flex flex-wrap gap-1 border-b border-line">
       {tabs.map(([id, text]) => (
@@ -109,7 +109,7 @@ export function Panel({ title, action, onSave, onClose, children }: {
     }
   }, [])
   return (
-    <aside ref={box} data-pane aria-label={title} onKeyDown={(e) => e.key === 'Escape' && close()}
+    <aside ref={box} data-pane aria-label={title} onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.contains(e.target as Node) && close()}
       className="fixed inset-y-0 right-0 z-10 w-full border-l border-line bg-panel sm:w-96">
       <Form className="flex h-full flex-col" onSubmit={async (e) => {
         e.preventDefault()
