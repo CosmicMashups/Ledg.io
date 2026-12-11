@@ -11,7 +11,7 @@ been done yet. Settings are listed in the root `README.md` and in `RESTORE_RUNBO
 | Independent review of the migrations | someone who did not write them |
 | Spreadsheet and PDF exports follow the government-mandated format, accepted by a tax practitioner (FR-TAX-021) | owner and tax practitioner |
 | Restore drill on a real fresh Supabase project with real Storage and off-site bucket (done 2026-12-11 with test books; repeat from production once it has data) | owner |
-| S9: staging is on Vercel; release workflow and runbook are written but not yet run (`RELEASE_RUNBOOK.md`); production host and deployment still to do | owner |
+| S9: Cloudflare and Render set up for staging then production; the release workflow and runbook are written but not yet run (`RELEASE_RUNBOOK.md`) | owner |
 
 Until then the deployment may hold test or pilot data only.
 
