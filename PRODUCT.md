@@ -28,7 +28,7 @@ reversal, and print or export reports.
 - Sign-in is through Supabase. The owner creates each login.
 
 ## Brand Commitments
-Name: Ledg.io: Accounting System. No logo. The agreed look is recorded in `S7_DESIGN.md`.
+Name: Ledg.io: Accounting System. Logo: an L over a double rule with a brass dot (`src/web/public/icon.svg`). The agreed look is recorded in `S7_DESIGN.md`.
 
 ## Accessibility
 WCAG 2.2 AA. Targets 44px on touch and at least 24px with a mouse.

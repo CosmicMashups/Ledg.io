@@ -55,7 +55,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.Use(next => http => RequestKey.Capture(http, next));
 
-app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
+// the commit lets a release check that the new build is the one answering (Render sets the variable)
+app.MapGet("/health/live", () => Results.Ok(new { status = "live", commit = Environment.GetEnvironmentVariable("RENDER_GIT_COMMIT") }));
 app.MapGet("/health/ready", async (IServiceProvider sp, CancellationToken ct) =>
 {
     var ds = sp.GetService<NpgsqlDataSource>();

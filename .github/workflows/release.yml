@@ -1,0 +1,82 @@
+# A version tag (v1.2.3) tests the commit and deploys it to this repository's target. The repository variable
+# LEDG_DEPLOY_TARGET is "staging" or "production"; unset means nothing is deployed.
+# Settings and steps: docs/operations/RELEASE_RUNBOOK.md.
+name: release
+on:
+  push:
+    tags: ['v*']
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: test
+    if: vars.LEDG_DEPLOY_TARGET == 'staging' || vars.LEDG_DEPLOY_TARGET == 'production'
+    runs-on: ubuntu-latest
+    environment: ${{ vars.LEDG_DEPLOY_TARGET }}
+    concurrency: { group: 'deploy-${{ vars.LEDG_DEPLOY_TARGET }}', cancel-in-progress: false }
+    env:
+      TARGET: ${{ vars.LEDG_DEPLOY_TARGET }}
+      APP_URL: ${{ vars.LEDG_APP_URL }}
+      API_ORIGIN: ${{ vars.LEDG_API_URL }}
+      SUPABASE_URL: ${{ vars.LEDG_SUPABASE_URL }}
+      WORKER: ${{ vars.LEDG_WORKER_NAME }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Check the settings
+        env:
+          MIGRATOR: ${{ secrets.LEDG_MIGRATOR_CONNECTION }}
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for name in APP_URL API_ORIGIN SUPABASE_URL WORKER MIGRATOR HOOK TOKEN ACCOUNT; do
+            [ -n "${!name}" ] || { echo "$name is not set for $TARGET"; exit 1; }
+          done
+      - name: Production takes only commits on main
+        if: env.TARGET == 'production'
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - run: docker build -t ledg:release .
+      - name: Back up the database before migrating
+        if: env.TARGET == 'production'
+        env:
+          LEDG_MIGRATOR_CONNECTION: ${{ secrets.LEDG_MIGRATOR_CONNECTION }}
+          LEDG_VAULT: ${{ secrets.LEDG_VAULT }}
+          LEDG_BACKUP_RECIPIENT: ${{ vars.LEDG_BACKUP_RECIPIENT }}
+          RCLONE_CONFIG_OFFSITE_TYPE: s3
+          RCLONE_CONFIG_OFFSITE_PROVIDER: ${{ secrets.OFFSITE_PROVIDER }}
+          RCLONE_CONFIG_OFFSITE_ENDPOINT: ${{ secrets.OFFSITE_ENDPOINT }}
+          RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${{ secrets.OFFSITE_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${{ secrets.OFFSITE_SECRET_ACCESS_KEY }}
+        run: docker run --rm $(env | grep -oE '^(LEDG|RCLONE_CONFIG)_[A-Z_]+' | sed 's/^/-e /') ledg:release job backup
+      - name: Apply migrations
+        env:
+          LEDG_MIGRATOR_CONNECTION: ${{ secrets.LEDG_MIGRATOR_CONNECTION }}
+        run: docker run --rm -e LEDG_MIGRATOR_CONNECTION ledg:release migrate
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      # the web client is built before the API changes, so a broken build deploys neither
+      - run: node cloudflare/worker.test.mjs && npm ci --prefix src/web && npm run build --prefix src/web
+      - name: Deploy the API to Render
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          curl -fsS -o /dev/null "$HOOK&ref=$GITHUB_SHA"
+          for i in $(seq 90); do
+            curl -fs --max-time 20 "$API_ORIGIN/health/live" | grep -qF "\"commit\":\"$GITHUB_SHA\"" && exit 0
+            sleep 10
+          done
+          echo "Render did not serve $GITHUB_SHA within 15 minutes"; exit 1
+      - name: Deploy the web client to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.173.1 deploy --config cloudflare/wrangler.jsonc --name "$WORKER" --var "API_ORIGIN:$API_ORIGIN" --var "SUPABASE_URL:$SUPABASE_URL"
+      - name: Smoke test
+        run: |
+          get() { curl -fsS --retry 10 --retry-all-errors --retry-delay 6 --max-time 90 "$APP_URL$1"; }
+          get / | grep -qF 'id="root"'
+          get /health/ready
+          get /config.json | grep -F "\"supabaseUrl\":\"$SUPABASE_URL\""
+          test "$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$APP_URL/api/me")" = 401

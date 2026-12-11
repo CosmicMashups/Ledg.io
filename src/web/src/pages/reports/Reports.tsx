@@ -9,7 +9,7 @@ import { parseDate } from '@/lib/journal'
 import { money, saveFile } from '@/lib/money'
 import { problemText } from '@/lib/problem'
 import { Button, Field, Problem } from '@/ui/controls'
-import { Badge, Card, Loading, PageHead, Select, Table, Tabs, useLoad, useSort } from '@/ui/layout'
+import { Badge, Card, Loading, PageHead, Select, Table, useChips, Tabs, useLoad, useSort } from '@/ui/layout'
 import { useEnterOnChange } from '@/ui/motion'
 import { useTitle } from '../pages'
 
@@ -91,6 +91,8 @@ function TrialBalance() {
   // accounts sort within their type, so the subtotals stay true
   const order = useSort<Row>([(r) => `${r.code} ${r.name}`, ...columns.map((c) => (r: Row) => Number(r[c]))])
 
+  const type = useChips<Row>('Account type', tb.data?.rows ?? [], kinds.map(([kind, name]) => [name, (r: Row) => r.accountType === kind] as const))
+
   if (!periods.data) return <Loading failed={periods.failed} what="periods" retry={periods.reload} />
   if (!periods.data.length) return <p>No fiscal year yet, so there is nothing to report.</p>
   const t = tb.data
@@ -101,7 +103,7 @@ function TrialBalance() {
           {periods.data.map((p) => <option key={p.id} value={p.id}>{showDate(p.startDate)} to {showDate(p.endDate)}</option>)}
         </Select>
         {t && Number(t.totals.debit) === Number(t.totals.credit) && !!t.rows.length && (
-          <span className="mr-auto mb-1.5"><Badge tone="info" icon={<CheckCircle size={14} aria-hidden />}>Debits equal credits</Badge></span>
+          <span className="mr-auto mb-1.5"><Badge tone="ok" icon={<CheckCircle size={14} aria-hidden />}>Debits equal credits</Badge></span>
         )}
         {t && <Export name="trial-balance" label="Download trial balance" fetch={(format) =>
           api.GET('/api/entities/{entityId}/reports/trial-balance/export', { params: { path: { entityId }, query: { periodId, asOf: t.asOf, format } }, parseAs: 'blob' })} />}
@@ -109,9 +111,11 @@ function TrialBalance() {
       <div className="mt-4">
         {!t ? <Loading failed={tb.failed} what="trial balance" retry={tb.reload} />
           : !t.rows.length ? <p>Nothing is posted up to this period.</p> : (
+            <>
+            <div className="mb-3">{type.chips}</div>
             <Table order={order} flush label="Trial balance" figures={[1, 2, 3, 4]} head={['Account', `Opening (${t.currency})`, 'Debit', 'Credit', 'Closing']}>
               {kinds.map(([kind, name]) => {
-                const of = t.rows.filter((r) => r.accountType === kind)
+                const of = t.rows.filter((r) => r.accountType === kind && type.keep(r))
                 return !of.length ? null : (
                   <Fragment key={kind}>
                     <tr className="bg-panel/50"><th scope="rowgroup" colSpan={5} className="border-b border-line px-4 py-1.5 text-left text-sm">{name}</th></tr>
@@ -128,14 +132,17 @@ function TrialBalance() {
                   </Fragment>
                 )
               })}
-              {Number(t.unclosedEarnings) !== 0 && (
+              {!type.on && Number(t.unclosedEarnings) !== 0 && (
                 <tr><td>Unclosed earnings (calculated)</td><td className="text-right">{money(t.unclosedEarnings)}</td><td /><td /><td className="text-right">{money(t.unclosedEarnings)}</td></tr>
               )}
-              <tr className={totalRow}>
-                <td>Total</td>
-                {[t.totals.openingBalance, t.totals.debit, t.totals.credit, t.totals.closingBalance].map((v, i) => <td key={i} className="text-right">{money(v)}</td>)}
-              </tr>
+              {!type.on && (
+                <tr className={totalRow}>
+                  <td>Total</td>
+                  {[t.totals.openingBalance, t.totals.debit, t.totals.credit, t.totals.closingBalance].map((v, i) => <td key={i} className="text-right">{money(v)}</td>)}
+                </tr>
+              )}
             </Table>
+            </>
           )}
       </div>
     </>
@@ -348,7 +355,7 @@ function Verify() {
       {result && (
         <ul className="w-full">
           {parts.map(([key, label]) => (
-            <li key={key} className={`flex items-center gap-2 border-b border-line py-2 ${result[key] === 'OK' ? 'text-info' : 'text-error'}`}>
+            <li key={key} className={`flex items-center gap-2 border-b border-line py-2 ${result[key] === 'OK' ? 'text-ok' : 'text-error'}`}>
               {result[key] === 'OK' ? <CheckCircle size={20} aria-hidden /> : <WarningCircle size={20} aria-hidden />}
               <span className="font-medium text-ink">{label}</span>
               <span>{result[key] === 'OK' ? 'Intact' : `Problem: ${result[key]}`}</span>

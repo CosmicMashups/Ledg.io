@@ -241,6 +241,8 @@ For a new deployment: create the Supabase project and private bucket, run `migra
 
 - [Client setup](docs/operations/CLIENT_SETUP.md): blockers, ownership and setup order
 - [Repositories](docs/operations/REPOSITORIES.md): staging and production releases
+- [Release runbook](docs/operations/RELEASE_RUNBOOK.md): deploying, migrations and rollback
+- [Adding an administrator](docs/operations/ADD_ADMINISTRATOR.md)
 - [Restore runbook](docs/operations/RESTORE_RUNBOOK.md): backups, alarms, restore and export
 
 The [nightly workflow](.github/workflows/nightly.yml) runs only when the repository variable `LEDG_OPS_ENABLED` is `true`.

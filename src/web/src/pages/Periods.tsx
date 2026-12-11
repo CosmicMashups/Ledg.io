@@ -8,7 +8,7 @@ import { capital, nextFiscalYearStart } from '@/lib/accounts'
 import { showDate, today } from '@/lib/dates'
 import { problemText } from '@/lib/problem'
 import { Button, Field, IconButton } from '@/ui/controls'
-import { Loading, PageHead, Panel, Split, Table, useLoad, useSort } from '@/ui/layout'
+import { Loading, PageHead, Panel, Badge, Split, Table, useChips, useLoad, useSort } from '@/ui/layout'
 import { useTitle } from './pages'
 import { Closing, type Ask } from './Closing'
 
@@ -19,7 +19,7 @@ function PeriodTable({ year, periods, approves, ask }: { year: number; periods: 
   return (
     <Table order={order} label={`Periods of fiscal year ${year}`} head={approves ? ['From', 'To', 'Status', 'Action'] : ['From', 'To', 'Status']}>
       {order.apply(periods).map((p) => (
-        <tr key={p.id}><td>{showDate(p.startDate)}</td><td>{showDate(p.endDate)}</td><td>{capital(p.status)}</td>
+        <tr key={p.id}><td>{showDate(p.startDate)}</td><td>{showDate(p.endDate)}</td><td><Badge tone={p.status === 'open' ? 'ok' : p.status === 'closed' ? 'plain' : 'warn'}>{capital(p.status.replace('_', ' '))}</Badge></td>
           {approves && <td>
             {p.status === 'open' && <IconButton label={`Close ${showDate(p.startDate)} to ${showDate(p.endDate)}`} tip="Close" icon={<LockSimple size={18} aria-hidden />} onPress={() => ask({ what: 'close', period: p })} />}
             {p.status === 'closed' && <IconButton label={`Reopen ${showDate(p.startDate)} to ${showDate(p.endDate)}`} tip="Reopen" icon={<LockSimpleOpen size={18} aria-hidden />} onPress={() => ask({ what: 'reopen', period: p })} />}
@@ -42,6 +42,9 @@ export function Periods({ isAdmin }: { isAdmin: boolean }) {
   const approves = !!me.data && rolesIn(me.data, entityId).includes('approver')
   const start = nextFiscalYearStart(periods.data ?? [], today())
   const years = [...new Set(periods.data?.map((p) => Number(p.fiscalYear)))].sort((a, b) => b - a)
+
+  const status = useChips<Period>('Status', periods.data ?? [], [['Open', (p) => p.status === 'open'], ['Closed', (p) => p.status !== 'open']])
+  const shown = (year: number) => (periods.data ?? []).filter((p) => Number(p.fiscalYear) === year && status.keep(p))
 
   return (
     <>
@@ -67,10 +70,12 @@ export function Periods({ isAdmin }: { isAdmin: boolean }) {
         {!company ? <NoCompany>Add a company in Settings first.</NoCompany>
           : !periods.data ? <Loading failed={periods.failed} what="periods" retry={periods.reload} />
             : years.length === 0 ? <p>No fiscal year yet.{isAdmin && ' Create one so entries can be dated.'}</p>
-              : [periods.failed && <Loading key="failed" failed what="periods" retry={periods.reload} />, ...years.map((year) => (
+              : [periods.failed && <Loading key="failed" failed what="periods" retry={periods.reload} />, years.length > 0 && <div key="chips" className="mb-4">{status.chips}</div>,
+                years.every((year) => !shown(year).length) && <p key="none" role="status">No period matches.</p>,
+                ...years.filter((year) => shown(year).length).map((year) => (
                 <section key={year} className="mb-6">
                   <h2 className="mb-1">Fiscal year {year}</h2>
-                  <PeriodTable year={year} periods={periods.data!.filter((p) => Number(p.fiscalYear) === year)} approves={approves} ask={setAsk} />
+                  <PeriodTable year={year} periods={shown(year)} approves={approves} ask={setAsk} />
                 </section>
               ))]}
       </Split>

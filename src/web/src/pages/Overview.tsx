@@ -114,7 +114,7 @@ function Change({ from, to, good }: { from?: number; to: number; good: 'up' | 'd
   const Icon = difference > 0 ? ArrowUp : ArrowDown
   return (
     <>
-      <span className={(difference > 0) === (good === 'up') ? 'text-info' : 'text-warn'}>
+      <span className={(difference > 0) === (good === 'up') ? 'text-ok' : 'text-warn'}>
         <Icon size={14} aria-hidden className="mr-1 inline align-text-bottom" />{money(Math.abs(difference))} {difference > 0 ? 'more' : 'less'}
       </span> than the period before
     </>
@@ -124,7 +124,7 @@ function Change({ from, to, good }: { from?: number; to: number; good: 'up' | 'd
 function Balances({ tb, balanced }: { tb: TrialBalance; balanced: boolean }) {
   return (
     <Card title="Balances" actions={balanced
-      ? <Badge tone="info" icon={<CheckCircle size={14} aria-hidden />}>Trial balance balances</Badge>
+      ? <Badge tone="ok" icon={<CheckCircle size={14} aria-hidden />}>Trial balance balances</Badge>
       : <Badge tone="error" icon={<WarningCircle size={14} aria-hidden />}>Does not balance. Verify the books under Reports.</Badge>}>
       <table className="w-full border-collapse text-left [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3">
         <caption className="sr-only">Totals by account type ({tb.currency})</caption>
@@ -145,7 +145,7 @@ function Balances({ tb, balanced }: { tb: TrialBalance; balanced: boolean }) {
 function Step({ state, children }: { state?: 'done' | 'blocked'; children: ReactNode }) {
   return (
     <li className="flex min-h-9 pointer-coarse:min-h-11 items-center gap-2">
-      {state === 'done' ? <CheckCircle size={20} aria-hidden className="shrink-0 text-info" />
+      {state === 'done' ? <CheckCircle size={20} aria-hidden className="shrink-0 text-ok" />
         : state === 'blocked' ? <WarningCircle size={20} aria-hidden className="shrink-0 text-warn" />
           : <Circle size={20} aria-hidden className="shrink-0 text-muted" />}
       {children}

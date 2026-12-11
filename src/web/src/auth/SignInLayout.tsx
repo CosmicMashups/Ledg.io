@@ -19,7 +19,9 @@ export function SignInLayout({ step, children }: { step: string; children: React
         </div>
       </header>
       <main className="flex items-start justify-center px-6 py-10 lg:items-center">
-        <div ref={form} className="flex w-full max-w-88 flex-col gap-4">{children}</div>
+        <div ref={form} className="flex w-full max-w-88 flex-col gap-4">
+          <img src="/icon.svg" alt="" className="size-12" />
+          {children}</div>
       </main>
     </div>
   )
