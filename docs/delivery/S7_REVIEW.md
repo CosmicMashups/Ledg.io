@@ -34,3 +34,10 @@ Screens were judged from the browser tests' screenshots against a stand-in serve
 | P2 | Target sizes are not measured on sign-in, accounts, company, users and roles |
 | P3 | The ledger's account chooser is a plain list; the journal's searches by code or name |
 | P3 | One stage 3 accessibility test failed once and passed on every rerun; cause unknown |
+
+## Update (2026-12-11)
+- Export formats: PDF, web page and XLSX now match the screens (owner). CSV unchanged.
+- Target sizes: sign-in, accounts, company, users, roles and fiscal years pass at 24 px and 44 px (S3-20).
+- The accessibility test that failed now and then was scanning a screen while it faded in. It now waits.
+- Tests added for document download (S6-11) and unsaved changes (S7-1).
+- Still open: screen-reader pass, the flow against real sign-in, code dialog and 7-day local copy tests.
