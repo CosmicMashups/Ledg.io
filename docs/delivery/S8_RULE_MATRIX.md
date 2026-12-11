@@ -10,7 +10,7 @@
   26 hour overdue window, file layout in the vault.
 
 ## Rules
-Tests: `tests/Ledg.Api.Tests/OpsTests.cs` (O1 to O11), `DocumentTests.cs` (O12), `scripts/drill/restore-drill.sh` (D).
+Tests: `tests/Ledg.Api.Tests/OpsTests.cs` (O1 to O11, O13 to O18), `DocumentTests.cs` (O12), `scripts/drill/restore-drill.sh` (D).
 
 | Id | Rule |
 |---|---|
@@ -26,6 +26,12 @@ Tests: `tests/Ledg.Api.Tests/OpsTests.cs` (O1 to O11), `DocumentTests.cs` (O12),
 | O10 | An export is not made from missing or altered documents |
 | O11 | A user is linked to a new login on the audit chain |
 | O12 | Closing through the API writes the digest to the vault |
+| O13 | The nightly step checks the chains, so an entry altered in place is found |
+| O14 | A close digest is written even when an earlier history used its number |
+| O15 | A restore takes the newest dump that was completely stored |
+| O16 | A job still running after an hour is an alarm |
+| O17 | One alarm that cannot be mailed does not stop the others |
+| O18 | An import refuses an unlisted file, a different document or a different row count |
 | D | Dump with age and pg_dump, restore into a fresh Supabase PostgreSQL as its non-superuser owner, same trial balance and privileges, document back, export and import, evidence pack, alarm exit code, tampering found |
 
 Mutation checked (safeguard broken, test failed, restored): O1/O2/O4 claim, O5 digest comparison, O6 overwrite,
@@ -68,3 +74,33 @@ Rerun and passing: 106 API, 54 database, 124 web unit, 63 browser tests, none sk
 The web tests ran on the working tree, which held another session's uncommitted sorting changes. No new S7 defect was
 found in the server code read for S8. The open findings in `S7_REVIEW.md` are unchanged; the screen-reader pass and the
 end-to-end run against the real services still need the owner.
+
+## Re-check of S6, S7 and S8 (2026-12-11)
+Each was shown by a failing test, then fixed.
+
+| Slice | Weakness | Test |
+|---|---|---|
+| S8 | The nightly job compared digests only, so a posted entry altered in place went unnoticed | O13 |
+| S8 | After restoring an older dump, new close digests were skipped because their names were taken | O14 |
+| S8 | "Restore the latest" could pick a half-stored dump and fail | O15 |
+| S8 | A job whose process died raised no alarm | O16 |
+| S8 | One refused mail stopped the remaining alarms | O17 |
+| S8 | An import loaded a table or document that had been left out of the checksum list | O18 |
+| S8 | `relink-user` could not name a user who has no email | O11 |
+| S6, S7 | On a posted journal, an unfinished upload could not be removed or attached again | `e2e/recheck.spec.ts` (S6-10), X15 |
+| S7 | A very large amount was silently rounded before it was sent | `journal.test.ts` |
+
+Also fixed, read only (no test): the nightly workflow did not pass the bucket, size limit or mail port settings; the
+runbook, client checklist, slice plan and S6 matrix disagreed with the code.
+
+Added coverage with no defect found: the Storage upload request used by restore (X14), against a stand-in.
+
+Open from this re-check, not fixed:
+- An amount of 100,000,000,000 or more is now refused by the screen; the database would accept it through the API.
+- Drafts kept by the browser stay in local storage after sign-out, for up to 7 days.
+- The nightly check downloads every stored digest, so it slows as they accumulate.
+
+CI on `main` failed in the web test step for commits whose code also passed in another run. Under heavy local load the
+two screen scans (S5-10) passed their 30 second limit, so the limit is now 90 seconds and CI names failing tests in the
+run's annotations. 256 repeated runs under the same load then passed. That this was the CI failure is likely, not
+proven: reading the CI log needs a sign-in.

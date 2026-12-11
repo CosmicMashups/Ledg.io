@@ -91,6 +91,8 @@ public static class FullExport
             if (Convert.ToHexString(await SHA256.HashDataAsync(s)).ToLowerInvariant() != sha)
                 throw new InvalidOperationException($"{name} does not match its checksum.");
         }
+        if (manifest.Tables.FirstOrDefault(t => !manifest.Files.ContainsKey($"tables/{t}.csv")) is { } unlisted)
+            throw new InvalidOperationException($"{unlisted} is not in the checksum list.");
         if (manifest.Files.Keys.Any(n => n.StartsWith("documents/")) && store is null)
             throw new InvalidOperationException("The export has documents and document storage is not configured.");
 
@@ -138,16 +140,29 @@ public static class FullExport
                 """);
         }
         foreach (var table in known) await Exec(conn, tx, $"ALTER TABLE {table} ENABLE TRIGGER USER");
+        foreach (var table in known)
+        {
+            await using var count = Db.Command(conn, tx, $"SELECT count(*) FROM {table}");
+            if ((long)(await count.ExecuteScalarAsync())! != manifest.Rows.GetValueOrDefault(table, -1))
+                throw new InvalidOperationException($"{table} does not have the exported number of rows; nothing was kept.");
+        }
 
         var (ok, report) = await Verification.Database(conn, tx);
         if (!ok) throw new InvalidOperationException("The loaded books do not verify; nothing was kept. " + report);
         if (!(await Verification.TrialBalance(conn, tx)).SequenceEqual(manifest.TrialBalance))
             throw new InvalidOperationException("The loaded trial balance differs from the exported one; nothing was kept.");
 
-        foreach (var document in await ObjectCopy.Attached(conn, tx))   // before commit: a failed upload can be retried
+        var attached = await ObjectCopy.Attached(conn, tx);
+        foreach (var document in attached)   // each must be the file the books recorded, whatever the manifest says
         {
-            var entry = zip.GetEntry("documents/" + document.Path)
-                ?? throw new InvalidOperationException($"Document {document.Id} is not in the export.");
+            await using var s = (zip.GetEntry("documents/" + document.Path)
+                ?? throw new InvalidOperationException($"Document {document.Id} is not in the export.")).Open();
+            if (!(await SHA256.HashDataAsync(s)).SequenceEqual(document.Sha256))
+                throw new InvalidOperationException($"Document {document.Id} in the export is not the file that was attached.");
+        }
+        foreach (var document in attached)   // before commit: a failed upload can be retried
+        {
+            var entry = zip.GetEntry("documents/" + document.Path)!;
             await using var s = entry.Open();
             await store!.Put(document.Path, s, document.ContentType, CancellationToken.None);
         }

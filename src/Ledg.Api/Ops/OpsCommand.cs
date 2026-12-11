@@ -63,8 +63,8 @@ public static class OpsCommand
         var connection = Optional("LEDG_OPS_CONNECTION") ?? Required("LEDG_MIGRATOR_CONNECTION");
         if (args[0] == "relink-user")
         {
-            await Provisioning.RelinkAsync(connection, Argument(args, 1, "relink-user <email> <subject>"), Required("LEDG_AUTH_ISSUER"),
-                Argument(args, 2, "relink-user <email> <subject>"));
+            await Provisioning.RelinkAsync(connection, Argument(args, 1, "relink-user <email or old ID> <new ID>"), Required("LEDG_AUTH_ISSUER"),
+                Argument(args, 2, "relink-user <email or old ID> <new ID>"));
             Console.WriteLine("Linked.");
             return 0;
         }
@@ -123,16 +123,7 @@ public static class OpsCommand
                     }
                     return $"{await ObjectCopy.Run(db, store, Vault.Open(Required("LEDG_VAULT")), new AgeCipher(Required("LEDG_BACKUP_RECIPIENT")))} copied";
                 });
-                ok &= await Step("digests", moment, async () =>
-                {
-                    var vault = Vault.Open(Required("LEDG_VAULT"));
-                    var written = await Digests.Export(db, vault);
-                    await Digests.Heads(db, vault, now);
-                    // yesterday's copies against today's database: this is where tampering shows
-                    var report = await Digests.Check(db, vault);
-                    return report.Problems.Count == 0 ? $"{written} new, {report.Checked} checked"
-                        : throw new InvalidOperationException(string.Join(" ", report.Problems));
-                });
+                ok &= await Step("digests", moment, () => Digests.Nightly(db, Vault.Open(Required("LEDG_VAULT")), now));
             }
             var limit = long.Parse(Optional("LEDG_DB_SIZE_LIMIT_MB") ?? "500") * 1048576;
             var alarms = await Alarms.Check(db, limit, DateTimeOffset.UtcNow);

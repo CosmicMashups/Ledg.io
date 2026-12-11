@@ -144,7 +144,7 @@ public static class Digests
         var written = 0;
         foreach (var d in closes)
         {
-            var name = $"digests/close/{d.AuditSeq:D12}.json";
+            var name = $"digests/close/{d.AuditSeq:D12}-{d.AuditHash[..16]}.json";
             if (have.Contains(name)) continue;
             await Put(vault, name, d);
             written++;
@@ -162,6 +162,18 @@ public static class Digests
              WHERE a.head_seq > 0
             """);
         foreach (var d in heads) await Put(vault, $"digests/nightly/{now.UtcDateTime:yyyyMMdd'T'HHmmss'Z'}-{d.LedgerId:N}.json", d);
+    }
+
+    /// <summary>The nightly step: write what is new, then check the database against what is held outside.</summary>
+    public static async Task<string> Nightly(NpgsqlDataSource db, IVault vault, DateTimeOffset now)
+    {
+        var written = await Export(db, vault);
+        await Heads(db, vault, now);
+        var report = await Check(db, vault);
+        await using var conn = await db.OpenConnectionAsync();
+        var (ok, chains) = await Verification.Database(conn);
+        return ok && report.Problems.Count == 0 ? $"{written} new, {report.Checked} checked"
+            : throw new InvalidOperationException(string.Join(" ", ok ? report.Problems : [chains.Trim(), .. report.Problems]));
     }
 
     /// <summary>Compares the database with every stored digest.</summary>

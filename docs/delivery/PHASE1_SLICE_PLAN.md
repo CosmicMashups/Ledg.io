@@ -2,7 +2,7 @@
 Goal: the smallest deployable slice that satisfies the PLAN.md Phase 1 exit criteria on the decided stack, usable first by the startup's co-members. Sizing is relative (S/M/L), not a schedule: a solo developer's calendar time depends on availability, and no estimate here is evidence-based yet.
 
 ## Fixed inputs (decisions already made)
-From-scratch ASP.NET Core API + worker in one container serving the React/Vite SPA; PostgreSQL (SQL-first, forward-only migrations); Supabase per deployment for database, Auth (login only) and Storage (private); separate deployments for the startup and the client; same container image on every environment (local Docker, Render staging, Render production); ledger invariants in the database, policy/workflow/validation/authorisation in C# (never both).
+From-scratch ASP.NET Core API + worker in one container (S8: scheduled work is commands of the same image, run from outside) serving the React/Vite SPA; PostgreSQL (SQL-first, forward-only migrations); Supabase per deployment for database, Auth (login only) and Storage (private); separate deployments for the startup and the client; same container image on every environment (local Docker, Render staging, Render production); ledger invariants in the database, policy/workflow/validation/authorisation in C# (never both).
 
 ## Scope
 In: organisation and ledger setup, chart of accounts, fiscal calendar and periods, manual journal draft/post/reverse, period close, trial balance, GL inquiry and journal drill-down, authentication and authorisation with entity scoping, audit, document attachment, CI/CD, migrations, backup and monitoring.

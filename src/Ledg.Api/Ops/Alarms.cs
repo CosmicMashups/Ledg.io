@@ -40,12 +40,13 @@ public static class Alarms
         // the latest run of each job; "alert" is left out so a dead mail server does not alarm about itself forever
         await using (var failed = db.CreateCommand(
             """
-            SELECT job, run_key, detail FROM (SELECT DISTINCT ON (job) * FROM ops.job_run WHERE job <> 'alert' ORDER BY job, started_at DESC) r
-             WHERE status = 'failed'
+            SELECT job, run_key, coalesce(detail, 'still running after an hour: its process stopped')
+              FROM (SELECT DISTINCT ON (job) * FROM ops.job_run WHERE job <> 'alert' ORDER BY job, started_at DESC) r
+             WHERE status = 'failed' OR (status = 'running' AND started_at < clock_timestamp() - interval '1 hour')
             """))
         await using (var r = await failed.ExecuteReaderAsync())
             while (await r.ReadAsync())
-                alarms.Add(new("failed:" + r.GetString(0), $"Job {r.GetString(0)} ({r.GetString(1)}) failed: {(r.IsDBNull(2) ? "" : r.GetString(2))}"));
+                alarms.Add(new("failed:" + r.GetString(0), $"Job {r.GetString(0)} ({r.GetString(1)}) failed: {r.GetString(2)}"));
         await using (var last = db.CreateCommand("SELECT max(finished_at) FROM ops.job_run WHERE job = 'backup' AND status = 'succeeded'"))
         {
             var value = await last.ExecuteScalarAsync();
@@ -58,11 +59,19 @@ public static class Alarms
     /// <summary>One message per alarm per day. A message the mail server refused is sent on the next run.</summary>
     public static async Task Send(NpgsqlDataSource db, IEnumerable<Alarm> alarms, IEmailSender mail, string to, DateTimeOffset now)
     {
+        Exception? refused = null;
         foreach (var alarm in alarms)
-            await Jobs.Once(db, "alert", $"{alarm.Key}:{now.UtcDateTime:yyyy-MM-dd}", async () =>
+        {
+            try
             {
-                await mail.Send(to, "Ledg.io alarm: " + alarm.Key, alarm.Text);
-                return to;
-            });
+                await Jobs.Once(db, "alert", $"{alarm.Key}:{now.UtcDateTime:yyyy-MM-dd}", async () =>
+                {
+                    await mail.Send(to, "Ledg.io alarm: " + alarm.Key, alarm.Text);
+                    return to;
+                });
+            }
+            catch (Exception e) { refused = e; }   // the others still go out
+        }
+        if (refused is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(refused);
     }
 }
