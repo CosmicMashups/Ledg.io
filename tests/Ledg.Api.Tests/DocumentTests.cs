@@ -3,6 +3,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Ledg.Api;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Xunit;
@@ -23,6 +24,7 @@ public partial class PostingTests
         public Task<Stream?> Open(string path, CancellationToken ct)
         { Check(); return Task.FromResult<Stream?>(Files.TryGetValue(path, out var b) ? new MemoryStream(b) : null); }
         public Task Delete(string path, CancellationToken ct) { Check(); Files.TryRemove(path, out _); return Task.CompletedTask; }
+        public Task Put(string path, Stream content, string contentType, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private static string Sha(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
@@ -404,5 +406,23 @@ public partial class PostingTests
         Assert.Contains("attach", csv.Text);
         Assert.Contains("remove_attachment", csv.Text);
         Assert.Contains(id.ToString(), csv.Text);
+    }
+}
+
+public partial class PostingTests
+{
+    [SkippableFact(DisplayName = "O12 closing a period through the API writes its digest to the vault")]
+    public async Task CloseStoresDigest()
+    {
+        Need();
+        await using var w = await Setup();
+        var vault = Directory.CreateTempSubdirectory("ledg-close-").FullName;
+        await w.App.DisposeAsync();
+        w.App = _auth.App().WithWebHostBuilder(b => b.UseSetting("LEDG_VAULT", vault));
+        var closed = await w.Send(HttpMethod.Post, $"{w.Root}/periods/{w.X.Period}/close", w.Approver);
+        Assert.True(closed.Status == HttpStatusCode.OK, closed.Text);
+        var hash = closed.Body.GetProperty("digest").GetProperty("auditHash").GetString()!;
+        Assert.Contains(Directory.GetFiles(vault, "*.json", SearchOption.AllDirectories), f => File.ReadAllText(f).Contains(hash));
+        Directory.Delete(vault, true);
     }
 }
