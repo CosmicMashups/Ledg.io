@@ -7,7 +7,7 @@ both, so there are no staging or production folders. What differs is the setting
 |---|---|---|
 | Git remote | `new-origin` | `origin` (`CosmicMashups/Ledg.io`) |
 | Receives | work branches and `main`, any time | `main` only, a commit already tried on staging |
-| Supabase project | the one in `.env.local` | the client's, to be created |
+| Supabase project | `abywngjaehdkvfehjasb` (in `.env.restore`) | the existing one, `ilupgoovzbuclxsaxfwe` |
 | Nightly job | off (`LEDG_OPS_ENABLED` unset) | on, with the `production` environment's secrets |
 
 ## Setup (done 2026-12-11)
@@ -29,6 +29,8 @@ git push origin main
 
 Never commit to the production repository directly (for example in the GitHub web editor): the two histories would
 split. Migrations are applied to staging first, then production, with the same files.
+
+Tagged releases, rollback and migrations are in [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md).
 
 ## Before relying on it
 - `origin` is public. Make it private if the production repository should not be readable. Check what your GitHub plan

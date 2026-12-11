@@ -87,7 +87,15 @@ public static class OpsCommand
                 return 0;
             default:
                 var job = Argument(args, 1, "job nightly|check");
-                if (job is not ("nightly" or "check")) throw new InvalidOperationException("usage: job nightly|check");
+                if (job == "backup")   // a dump on demand, before a release: the nightly one runs only once a day
+                {
+                    var moment = DateTimeOffset.UtcNow;
+                    await Jobs.Once(db, "backup", moment.ToString("O"), async () =>
+                        await DatabaseDump.Run(connection, Vault.Open(Required("LEDG_VAULT")), new AgeCipher(Required("LEDG_BACKUP_RECIPIENT")), moment));
+                    Console.WriteLine("Backed up.");
+                    return 0;
+                }
+                if (job is not ("nightly" or "check")) throw new InvalidOperationException("usage: job nightly|check|backup");
                 return await Scheduled(db, connection, job == "nightly");
         }
     }
