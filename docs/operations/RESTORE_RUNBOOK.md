@@ -22,7 +22,8 @@ Targets from `PLAN.md` NFR-DR-003 (proposed, not agreed): at most 24 hours of wo
    two safe places (password manager and offline). Without it the backups cannot be read by anyone.
 2. Create the off-site bucket with a provider other than Supabase. Turn on object lock or versioning with a retention
    period, and give the job a key that cannot delete. The job itself never overwrites, but only the provider can make
-   the copies truly write-once.
+   the copies truly write-once. A key limited to one bucket works (found in the 2026-12-11 drill, which needed the job
+   not to try creating the bucket).
 3. Set the variables below on the scheduler (`.github/workflows/nightly.yml`, or any host that runs the image daily).
 4. Give the auditor or the company a copy of each close digest (the close screen offers it). A copy that the operator
    cannot change is the strongest evidence.
@@ -47,6 +48,10 @@ on the API. Without them the nightly job writes it.
 - `job check`: the alarm checks only. Safe to run as often as wanted.
 
 Exit code 0 means everything succeeded and no alarm is raised.
+
+The deployment administrator also sees the current alarms in the app: a bell in the header, and a dialog that opens
+once for each new set. An alarm stays until its cause is gone. Alarm mail is optional; without the mail settings none is
+sent. The app cannot show anything while it or the database is down, which is what the heartbeat is for.
 
 | Alarm | Meaning | Do |
 |---|---|---|
@@ -114,10 +119,13 @@ digests kept outside.
 change to migrations or operations code, and once against a real fresh Supabase project before a customer keeps real
 books, then every quarter. Record each drill here.
 
+The 2026-12-11 real drill did not read a production database or its Storage (production had no books yet). Run it from
+production once it has real data.
+
 | Date | Where | Result |
 |---|---|---|
 | 2026-12-11 | local containers: Supabase PostgreSQL 17 image as source and fresh targets; storage and off-site remote stood in | passed |
-| not yet run | real fresh Supabase project, real Storage, real off-site bucket | |
+| 2026-12-11 | test books made locally, backed up to a real Backblaze B2 bucket, restored into a fresh real Supabase project with real Storage | passed: chains verify, trial balance, privileges and the document are the same; signed upload and download work; public access refused |
 
 ## Known limits
 

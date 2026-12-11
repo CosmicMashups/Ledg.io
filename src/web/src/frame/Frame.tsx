@@ -8,6 +8,7 @@ import { showDate } from '@/lib/dates'
 import { journalsChanged, unsaved } from '@/lib/preferences'
 import { savedTheme, saveTheme, type Theme } from '@/theme'
 import { Badge, useLoad } from '@/ui/layout'
+import { Alarms } from './Alarms'
 import { enter, gsap, reduced, useEnterOnChange, useGSAP } from '@/ui/motion'
 import { useCompany } from './company'
 
@@ -25,7 +26,7 @@ function useStanding() {
   const me = useLoad(() => api.GET('/api/me'), 'me')
   const roles = me.data ? rolesIn(me.data, entityId) : []
   const role = me.data?.isAdmin ? 'Administrator' : roles.includes('approver') ? 'Approver' : roles.includes('preparer') ? 'Preparer' : roles.length ? 'Viewer' : ''
-  return { entityId, role, writes: roles.includes('approver') || roles.includes('preparer') }
+  return { entityId, role, admin: !!me.data?.isAdmin, writes: roles.includes('approver') || roles.includes('preparer') }
 }
 
 const row = 'flex min-h-9 pointer-coarse:min-h-11 items-center gap-3 rounded-[4px] px-3 cursor-pointer hover:bg-side-hover focus-visible:outline-focus-side'
@@ -44,7 +45,7 @@ export function Frame({ email }: { email: string }) {
   const drawer = useRef<HTMLDivElement>(null)
   const width = useRef<number>(undefined)
   const { api } = useSession()
-  const { entityId, role, writes } = useStanding()
+  const { entityId, role, writes, admin } = useStanding()
   // read again on each new screen, so a posting or a new draft shows
   const waiting = useLoad(async () => (entityId
     ? api.GET('/api/entities/{entityId}/journals', { params: { path: { entityId }, query: { status: 'draft', pageSize: 1 } } })
@@ -123,14 +124,14 @@ export function Frame({ email }: { email: string }) {
         </div>
       </div>
       <div className="min-w-0 flex-1">
-        <CompanyBar writes={writes} />
+        <CompanyBar writes={writes} admin={admin} />
         <main id="content" ref={main} tabIndex={-1} className="px-4 py-5 outline-none lg:px-6"><Fragment key={company?.id}><Outlet /></Fragment></main>
       </div>
     </div>
   )
 }
 
-function CompanyBar({ writes }: { writes: boolean }) {
+function CompanyBar({ writes, admin }: { writes: boolean; admin: boolean }) {
   const { state, companies, company, period, choose } = useCompany()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -175,6 +176,7 @@ function CompanyBar({ writes }: { writes: boolean }) {
           </div>
         </>
       )}
+      {admin && <div className={company ? '' : 'ml-auto'}><Alarms /></div>}
     </header>
   )
 }

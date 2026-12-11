@@ -104,3 +104,9 @@ CI on `main` failed in the web test step for commits whose code also passed in a
 two screen scans (S5-10) passed their 30 second limit, so the limit is now 90 seconds and CI names failing tests in the
 run's annotations. 256 repeated runs under the same load then passed. That this was the CI failure is likely, not
 proven: reading the CI log needs a sign-in.
+
+## Real drill (2026-12-11)
+Passed against a real Backblaze B2 bucket and a fresh Supabase project (see `RESTORE_RUNBOOK.md`). It found one defect:
+with a key limited to one bucket every upload was refused, because the copy tool first tried to create the bucket. Fixed
+with `--s3-no-check-bucket`; checked by the drill, with no automated test. Still not run: the GitHub nightly workflow,
+alarm mail, the heartbeat, and a backup of the production database.
