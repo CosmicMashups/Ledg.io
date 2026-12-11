@@ -20,6 +20,7 @@
   --on-side: #f3efe4;
   --here: #e8c77d;
   --brass: #b08a3e;
+  --ok: #1f6b3a;
   --info: #1d4e89;
   --warn: #a8480a;
   --error: #b3261e;
@@ -43,6 +44,7 @@
   --primary: #2f5d50;
   --primary-hover: #3a6b5c;
   --brass: #c9a24e;
+  --ok: #7fd19b;
   --info: #8fb4ff;
   --warn: #f0955a;
   --error: #ff8a80;
@@ -65,6 +67,7 @@
   --color-on-side: var(--on-side);
   --color-here: var(--here);
   --color-brass: var(--brass);
+  --color-ok: var(--ok);
   --color-info: var(--info);
   --color-warn: var(--warn);
   --color-error: var(--error);

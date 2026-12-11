@@ -90,7 +90,7 @@ test('S5-1 the overview shows work to do and totals in their natural sign', asyn
 test('S5-2 drafts block a close and are shown first', async ({ page }) => {
   const sent = await stub(page)
   await open(page, '/periods')
-  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: /^Close \d/ }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'before closing' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Office rent' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -100,7 +100,7 @@ test('S5-2 drafts block a close and are shown first', async ({ page }) => {
 test('S5-3 closing confirms the company and hands over the digest; reopening needs a reason', async ({ page }) => {
   const sent = await stub(page, { drafts: false })
   await open(page, '/periods')
-  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: /^Close \d/ }).click()
   const close = page.getByRole('dialog', { name: 'Close this period?' })
   await expect(close).toContainText('Example Trading Company')
   await close.getByRole('button', { name: 'Close period' }).click()
@@ -108,13 +108,13 @@ test('S5-3 closing confirms the company and hands over the digest; reopening nee
   await page.getByRole('button', { name: 'Download digest' }).click()
   expect((await download).suggestedFilename()).toBe('digest-2026-12-31.json')
 
-  await page.getByRole('button', { name: 'Reopen' }).click()
+  await page.getByRole('button', { name: /^Reopen \d/ }).click()
   const reopen = page.getByRole('dialog', { name: 'Reopen this period?' })
   await reopen.getByRole('button', { name: 'Reopen period' }).click()
   await expect(reopen.getByRole('alert')).toContainText('reason')
   await reopen.getByRole('textbox', { name: 'Reason' }).fill('Late invoice')
   await reopen.getByRole('button', { name: 'Reopen period' }).click()
-  await expect(page.getByRole('button', { name: 'Close' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Close \d/ })).toBeVisible()
   const last = sent.at(-1)!
   expect([last.path, JSON.parse(last.body)]).toEqual(['/periods/p1/reopen', { reason: 'Late invoice' }])
   expect(last.key).toBeTruthy()
@@ -124,7 +124,7 @@ test('S5-4 a preparer cannot close', async ({ page }) => {
   await stub(page, { roles: ['preparer'] })
   await open(page, '/periods')
   await expect(page.getByRole('cell', { name: '31 Dec 2026' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Close|Reopen/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^(Close|Reopen) \d/ })).toHaveCount(0)
 })
 
 test('S5-5 the trial balance drills into the ledger and the ledger into the journal', async ({ page }) => {
@@ -262,4 +262,24 @@ test('S5-sort a column header sorts ascending, descending, then back to normal',
     await expect(first).toContainText(name)
   }
   await expect(table.getByRole('columnheader', { name: 'Action' }).getByRole('button')).toHaveCount(0)
+})
+
+test('S5-chips a chip narrows the list, and All brings it back', async ({ page }) => {
+  await stub(page)
+  await open(page, '/accounts')
+  const status = page.getByRole('group', { name: 'Status' })
+  const rows = page.getByRole('region', { name: 'Chart of accounts' }).locator('tbody tr')
+  await expect(rows).toHaveCount(2)
+  await status.getByRole('button', { name: /^Inactive/ }).click()
+  await expect(rows).toHaveCount(0)
+  await expect(page.getByText('No account matches.')).toBeVisible()
+  await status.getByRole('button', { name: /^All/ }).click()
+  await expect(rows).toHaveCount(2)
+
+  await page.getByRole('link', { name: 'Reports' }).click()
+  await page.getByRole('group', { name: 'Account type' }).getByRole('button', { name: /^Assets/ }).click()
+  await expect(page.getByRole('row', { name: /4000 Sales/ })).toHaveCount(0)
+  // the grand total belongs to the whole ledger, so it is not shown against a part of it
+  await expect(page.getByRole('row', { name: /^Total 0/ })).toHaveCount(0)
+  await expect(page.getByRole('row', { name: /^Total assets/ })).toBeVisible()
 })

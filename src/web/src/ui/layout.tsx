@@ -55,7 +55,7 @@ export function Card({ title, note, actions, children, className = '' }: { title
 
 
 // tints are mixed into the panel colour, so the words read the same on any ground
-const tones = { info: 'bg-[color-mix(in_srgb,var(--info)_8%,var(--page))] text-info', warn: 'bg-[color-mix(in_srgb,var(--warn)_8%,var(--page))] text-warn', error: 'bg-[color-mix(in_srgb,var(--error)_8%,var(--page))] text-error', plain: 'bg-panel text-muted' }
+const tones = { ok: 'bg-[color-mix(in_srgb,var(--ok)_10%,var(--page))] text-ok', info: 'bg-[color-mix(in_srgb,var(--info)_8%,var(--page))] text-info', warn: 'bg-[color-mix(in_srgb,var(--warn)_8%,var(--page))] text-warn', error: 'bg-[color-mix(in_srgb,var(--error)_8%,var(--page))] text-error', plain: 'bg-panel text-muted' }
 
 /** A state in a word, with its mark. */
 export function Badge({ tone = 'plain', icon, children }: { tone?: keyof typeof tones; icon?: ReactNode; children: ReactNode }) {
@@ -185,6 +185,33 @@ export function Table({ label, head, order, figures = [], flush, children }: { l
       </table>
     </div>
   )
+}
+
+/** One choice among a few, as rounded buttons with how many each holds. */
+export function Chips({ label, options, value, onChange }: { label: string; options: (readonly [id: string, text: string, count?: number])[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map(([id, text, count]) => (
+        <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}
+          className="flex min-h-8 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-page px-3 text-sm hover:bg-panel aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-on-primary">
+          {text}
+          {count !== undefined && <span className="text-xs tabular-nums">{count}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Chips that narrow rows already read. `keep` is true for a row the chosen chip lets through. */
+export function useChips<T>(label: string, all: T[], options: (readonly [text: string, test: (row: T) => boolean])[], every = 'All') {
+  const [value, setValue] = useState('')
+  const test = options.find(([text]) => text === value)?.[1]
+  return {
+    on: !!test,
+    keep: (row: T) => !test || test(row),
+    chips: <Chips label={label} value={value} onChange={setValue}
+      options={[['', every, all.length], ...options.map(([text, has]) => [text, text, all.filter(has).length] as const)]} />,
+  }
 }
 
 export function Select({ label, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {

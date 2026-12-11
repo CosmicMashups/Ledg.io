@@ -5,7 +5,7 @@ import { NoCompany, useCompany } from '@/frame/company'
 import { capital } from '@/lib/accounts'
 import { problemText } from '@/lib/problem'
 import { Problem } from '@/ui/controls'
-import { Loading, Table, useLoad, useSort } from '@/ui/layout'
+import { Loading, Table, useChips, useLoad, useSort } from '@/ui/layout'
 
 const roles = ['viewer', 'preparer', 'approver']
 
@@ -20,6 +20,11 @@ export function Roles() {
   const holds = (userId: string, role: string) => !!members.data?.some((m) => m.userId === userId && m.role === role)
   // ascending puts those who hold the role first
   const order = useSort<NonNullable<typeof users.data>[number]>([(u) => u.email || u.subject, ...roles.map((role) => (u: { id: string }) => (holds(u.id, role) ? 0 : 1))])
+
+  type User = NonNullable<typeof users.data>[number]
+  const active = (users.data ?? []).filter((u) => !u.isDisabled)
+  const held = useChips<User>('Role', active, [...roles.map((role) => [capital(role), (u: User) => holds(u.id, role)] as const),
+    ['No role', (u) => !roles.some((role) => holds(u.id, role))]])
 
   if (!company) return <NoCompany>Add a company first.</NoCompany>
   if (!users.data || !members.data)
@@ -48,8 +53,9 @@ export function Roles() {
       {(users.failed || members.failed) && <Loading failed what="roles" retry={retry} />}
       <p className="text-muted mb-3">Roles in {company.legalName}. A viewer reads, a preparer writes drafts, an approver posts. A change is saved at once.</p>
       <Problem>{problem}</Problem>
+      <div className="mb-3">{held.chips}</div>
       <Table order={order} label="Roles" head={['User', ...roles.map(capital)]}>
-        {order.apply(users.data.filter((u) => !u.isDisabled)).map((u) => (
+        {order.apply(active.filter(held.keep)).map((u) => (
           <tr key={u.id}>
             <td className="break-all">{u.email || u.subject}</td>
             {roles.map((role) => {
@@ -66,6 +72,7 @@ export function Roles() {
           </tr>
         ))}
       </Table>
+      {!active.some(held.keep) && <p role="status" className="mt-3">No user matches.</p>}
     </>
   )
 }
