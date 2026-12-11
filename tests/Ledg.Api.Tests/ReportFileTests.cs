@@ -38,6 +38,33 @@ public class ReportFileTests
         Assert.All(cells, c => Assert.True(Value(c).Length <= 32767));
     }
 
+    [Fact(DisplayName = "F4 the printable page writes amounts and dates as the screens do; CSV keeps plain values")]
+    public void AsOnScreen()
+    {
+        var sheet = new ReportSheet("T", [("Period", new Span(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)))], ["Date", "Amount"],
+            [[new DateOnly(2026, 12, 31), -45000.0000m], [null, 1250.7525m]]);
+        var html = ReportFile.Html(sheet);
+        foreach (var text in new[] { "1 Jan 2026 to 31 Dec 2026", ">31 Dec 2026<", ">(45,000.00)<", ">1,250.7525<" }) Assert.Contains(text, html);
+        var csv = ReportFile.Csv(sheet);
+        foreach (var text in new[] { "2026-01-01 to 2026-12-31", "2026-12-31,-45000.00", ",1250.7525" }) Assert.Contains(text, csv);
+    }
+
+    [Fact(DisplayName = "F5 a PDF page is wide enough for its table: A4 on its side")]
+    public void PdfPage()
+    {
+        var sheet = new ReportSheet("T", [], ["Date", "Debit"], [[new DateOnly(2026, 1, 1), 1m]]);
+        var file = (Microsoft.AspNetCore.Http.HttpResults.FileContentHttpResult)ReportFile.Result("pdf", "t", sheet);
+        var page = PdfSharp.Pdf.IO.PdfReader.Open(new MemoryStream(file.FileContents.ToArray()), PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import).Pages[0];
+        var box = page.MediaBox;
+        var (width, height) = page.Rotate % 180 == 0 ? (box.Width, box.Height) : (box.Height, box.Width);
+        Assert.Equal(297, width / 72 * 25.4, 0);
+        Assert.Equal(210, height / 72 * 25.4, 0);
+    }
+
+    [Fact(DisplayName = "F6 an amount is never broken in two, however long")]
+    public void AmountsStayWhole()
+        => Assert.Equal("28,395,052,000.50", ReportFile.Fit(28395052000.5m, 12));
+
     [Fact(DisplayName = "F2 splitting a long word never cuts a character in half")]
     public void SurrogatePairs()
     {

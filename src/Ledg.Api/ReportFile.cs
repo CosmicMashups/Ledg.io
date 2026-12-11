@@ -10,6 +10,9 @@ using PdfSharp.Fonts;
 
 namespace Ledg.Api;
 
+/// <summary>A date range in a report's heading.</summary>
+public sealed record Span(DateOnly From, DateOnly To);
+
 /// <summary>One printable table. Cells are text, numbers or dates.</summary>
 public sealed record ReportSheet(string Title, IReadOnlyList<(string Label, object Value)> Header, string[] Columns, IReadOnlyList<object?[]> Rows);
 
@@ -34,10 +37,20 @@ public static class ReportFile
         null => "",
         decimal d => d.ToString("0.00##", CultureInfo.InvariantCulture),
         DateOnly d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        Span s => $"{Text(s.From)} to {Text(s.To)}",
         _ => Convert.ToString(cell, CultureInfo.InvariantCulture)!,
     };
 
-    private static string Csv(ReportSheet sheet)
+    /// <summary>For reading, as the screens write it. CSV keeps <see cref="Text"/> so that programs can read it back.</summary>
+    private static string Shown(object? cell) => cell switch
+    {
+        decimal d => d.ToString("#,##0.00##;(#,##0.00##)", CultureInfo.InvariantCulture),
+        DateOnly d => d.ToString("d MMM yyyy", CultureInfo.InvariantCulture),
+        Span s => $"{Shown(s.From)} to {Shown(s.To)}",
+        _ => Text(cell),
+    };
+
+    public static string Csv(ReportSheet sheet)
     {
         var csv = new StringBuilder();
         void Line(params object?[] cells) => csv.AppendJoin(',', cells.Select(Cell)).Append("\r\n");
@@ -88,7 +101,7 @@ public static class ReportFile
             }
         }
         Row(true, sheet.Title);
-        foreach (var (label, value) in sheet.Header) Row(false, label, value);
+        foreach (var (label, value) in sheet.Header) Row(false, label, value is Span s ? Shown(s) : value);
         Row(false, "");
         Row(true, sheet.Columns);
         foreach (var row in sheet.Rows) Row(false, row);
@@ -105,7 +118,7 @@ public static class ReportFile
             ("xl/workbook.xml", $"<workbook xmlns=\"{main}\" xmlns:r=\"{rel}\"><sheets><sheet name=\"{SecurityElement.Escape(title)}\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"),
             ("xl/_rels/workbook.xml.rels", $"<Relationships xmlns=\"{package}/relationships\"><Relationship Id=\"rId1\" Type=\"{rel}/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"{rel}/styles\" Target=\"styles.xml\"/></Relationships>"),
             // cell styles: 0 plain, 1 bold, 2 amount, 3 date
-            ("xl/styles.xml", $"<styleSheet xmlns=\"{main}\"><numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"#,##0.00##\"/><numFmt numFmtId=\"165\" formatCode=\"yyyy-mm-dd\"/></numFmts><fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills><borders count=\"1\"><border/></borders><cellStyleXfs count=\"1\"><xf/></cellStyleXfs><cellXfs count=\"4\"><xf/><xf fontId=\"1\" applyFont=\"1\"/><xf numFmtId=\"164\" applyNumberFormat=\"1\"/><xf numFmtId=\"165\" applyNumberFormat=\"1\"/></cellXfs></styleSheet>"),
+            ("xl/styles.xml", $"<styleSheet xmlns=\"{main}\"><numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"#,##0.00##;(#,##0.00##)\"/><numFmt numFmtId=\"165\" formatCode=\"d mmm yyyy\"/></numFmts><fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills><borders count=\"1\"><border/></borders><cellStyleXfs count=\"1\"><xf/></cellStyleXfs><cellXfs count=\"4\"><xf/><xf fontId=\"1\" applyFont=\"1\"/><xf numFmtId=\"164\" applyNumberFormat=\"1\"/><xf numFmtId=\"165\" applyNumberFormat=\"1\"/></cellXfs></styleSheet>"),
             ("xl/worksheets/sheet1.xml", $"<worksheet xmlns=\"{main}\"><cols>{widths}</cols><sheetData>{data}</sheetData></worksheet>"),
         };
         using var stream = new MemoryStream();
@@ -121,9 +134,9 @@ public static class ReportFile
         static string Clean(string s) => string.Concat(s.EnumerateRunes().Where(r => r.Value > 0xFFFF || XmlConvert.IsXmlChar((char)r.Value)));
     }
 
-    private static string Html(ReportSheet sheet)
+    public static string Html(ReportSheet sheet)
     {
-        static string E(object? cell) => WebUtility.HtmlEncode(Text(cell));
+        static string E(object? cell) => WebUtility.HtmlEncode(Shown(cell));
         var html = new StringBuilder("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>").Append(E(sheet.Title)).Append(
             """
             </title><style>
@@ -155,8 +168,10 @@ public static class ReportFile
         normal.Font.Size = 7.5;
         var section = document.AddSection();
         section.PageSetup = document.DefaultPageSetup.Clone();
-        section.PageSetup.PageFormat = PageFormat.A4;
-        section.PageSetup.Orientation = Orientation.Landscape;   // the A4 size is turned by the renderer
+        // the cloned setup carries a portrait width and height, which win over PageFormat and Orientation: set the size itself
+        section.PageSetup.Orientation = Orientation.Portrait;
+        section.PageSetup.PageWidth = Unit.FromMillimeter(297);
+        section.PageSetup.PageHeight = Unit.FromMillimeter(210);
         section.PageSetup.LeftMargin = section.PageSetup.RightMargin = Unit.FromMillimeter(12);
         section.PageSetup.TopMargin = section.PageSetup.BottomMargin = Unit.FromMillimeter(14);
         var footer = section.Footers.Primary.AddParagraph();
@@ -169,7 +184,7 @@ public static class ReportFile
         var title = section.AddParagraph(sheet.Title);
         title.Format.Font.Size = 13;
         title.Format.Font.Bold = true;
-        foreach (var (label, value) in sheet.Header) section.AddParagraph($"{label}: {Text(value)}");
+        foreach (var (label, value) in sheet.Header) section.AddParagraph($"{label}: {Shown(value)}");
 
         // free text gets three shares of the width, everything else one
         var shares = sheet.Columns.Select(c => c is "Brief Description/Explanation" or "Account Title" ? 2.5 : c == "Detail" ? 6 : c is "Reference" or "Journal" or "Actor" ? 1.5 : 1.0).ToArray();
@@ -184,7 +199,7 @@ public static class ReportFile
 
         foreach (var row in sheet.Rows)
         {
-            var parts = row.Select((cell, i) => Pieces(Wrap(Text(cell), (int)(14 * shares[i] / shares.Sum() * 10)), PdfChunk).ToArray()).ToArray();
+            var parts = row.Select((cell, i) => Pieces(Fit(cell, (int)(14 * shares[i] / shares.Sum() * 10)), PdfChunk).ToArray()).ToArray();
             for (var n = 0; n < Math.Max(1, parts.Max(p => p.Length)); n++)
             {
                 var added = table.AddRow();
@@ -203,6 +218,9 @@ public static class ReportFile
         renderer.PdfDocument.Save(stream, false);
         return stream.ToArray();
     }
+
+    /// <summary>A cell's text for a column of <paramref name="width"/> characters. Amounts are never split.</summary>
+    public static string Fit(object? cell, int width) => cell is decimal ? Shown(cell) : Wrap(Shown(cell), width);
 
     /// <summary>MigraDoc only breaks lines at spaces: split words that would run out of their cell.</summary>
     public static string Wrap(string text, int width)

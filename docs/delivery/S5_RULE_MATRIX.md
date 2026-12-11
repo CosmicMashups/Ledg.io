@@ -120,3 +120,8 @@ RR 16-2006, which it cites, were not read, and no search for later amendments wa
 
 This is not an acceptance. A tax practitioner still has to check the printouts, and registering the system with the BIR
 is the taxpayer's step.
+
+## PDF layout and formats (2026-12-11)
+- Looking at a rendered page showed it was A4 upright, with the last columns cut off. Fixed (F5).
+- A long amount could be broken in two. Fixed (F6).
+- PDF, the printable page and XLSX now write amounts and dates as the screens do; CSV keeps plain values (F4).
