@@ -1,3 +1,4 @@
+import { LockSimple, LockSimpleOpen } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/auth/session'
@@ -6,7 +7,7 @@ import { rolesIn } from '@/lib/access'
 import { capital, nextFiscalYearStart } from '@/lib/accounts'
 import { showDate, today } from '@/lib/dates'
 import { problemText } from '@/lib/problem'
-import { Button, Field } from '@/ui/controls'
+import { Button, Field, IconButton } from '@/ui/controls'
 import { Loading, PageHead, Panel, Split, Table, useLoad, useSort } from '@/ui/layout'
 import { useTitle } from './pages'
 import { Closing, type Ask } from './Closing'
@@ -20,8 +21,8 @@ function PeriodTable({ year, periods, approves, ask }: { year: number; periods: 
       {order.apply(periods).map((p) => (
         <tr key={p.id}><td>{showDate(p.startDate)}</td><td>{showDate(p.endDate)}</td><td>{capital(p.status)}</td>
           {approves && <td>
-            {p.status === 'open' && <Button variant="quiet" aria-label={`Close ${showDate(p.startDate)} to ${showDate(p.endDate)}`} onPress={() => ask({ what: 'close', period: p })}>Close</Button>}
-            {p.status === 'closed' && <Button variant="quiet" aria-label={`Reopen ${showDate(p.startDate)} to ${showDate(p.endDate)}`} onPress={() => ask({ what: 'reopen', period: p })}>Reopen</Button>}
+            {p.status === 'open' && <IconButton label={`Close ${showDate(p.startDate)} to ${showDate(p.endDate)}`} tip="Close" icon={<LockSimple size={18} aria-hidden />} onPress={() => ask({ what: 'close', period: p })} />}
+            {p.status === 'closed' && <IconButton label={`Reopen ${showDate(p.startDate)} to ${showDate(p.endDate)}`} tip="Reopen" icon={<LockSimpleOpen size={18} aria-hidden />} onPress={() => ask({ what: 'reopen', period: p })} />}
           </td>}
         </tr>
       ))}

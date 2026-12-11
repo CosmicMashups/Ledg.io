@@ -1,8 +1,9 @@
+import { CheckCircle, Prohibit } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/auth/session'
 import { problemText } from '@/lib/problem'
-import { Button, Field, Problem } from '@/ui/controls'
+import { Button, Field, Problem, IconButton } from '@/ui/controls'
 import { Loading, Panel, Split, Table, useLoad, useSort } from '@/ui/layout'
 
 const userId = '\\s*[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\s*'
@@ -54,9 +55,8 @@ export function Users({ selfId }: { selfId: string }) {
                 <td>{u.isAdmin ? 'Yes' : 'No'}</td>
                 <td>{u.isDisabled ? 'Disabled' : 'Enabled'}</td>
                 <td>{u.id === selfId ? 'You' : (
-                  <Button variant="quiet" aria-label={`${u.isDisabled ? 'Enable' : 'Disable'} ${u.email || u.subject}`} onPress={() => setDisabled(u.id, !u.isDisabled)}>
-                    {u.isDisabled ? 'Enable' : 'Disable'}
-                  </Button>
+                  <IconButton label={`${u.isDisabled ? 'Enable' : 'Disable'} ${u.email || u.subject}`} tip={u.isDisabled ? 'Enable' : 'Disable'}
+                    icon={u.isDisabled ? <CheckCircle size={18} aria-hidden /> : <Prohibit size={18} aria-hidden />} onPress={() => setDisabled(u.id, !u.isDisabled)} />
                 )}</td>
               </tr>
             ))}

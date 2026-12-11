@@ -1,3 +1,4 @@
+import { PencilSimple } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { components } from '@/api/schema'
@@ -5,7 +6,7 @@ import { useSession } from '@/auth/session'
 import { NoCompany, useCompany } from '@/frame/company'
 import { accountTypes, capital, findAccounts, parentChoices, tree } from '@/lib/accounts'
 import { problemText } from '@/lib/problem'
-import { Button, Field } from '@/ui/controls'
+import { Button, Field, IconButton } from '@/ui/controls'
 import { Check, Loading, PageHead, Panel, Select, Split, Table, useLoad, useSort } from '@/ui/layout'
 import { useTitle } from './pages'
 
@@ -61,7 +62,7 @@ export function Accounts({ isAdmin }: { isAdmin: boolean }) {
                           <td className="whitespace-nowrap">{capital(a.accountType)}{a.isContra && ' (contra)'}</td>
                           <td>{capital(a.normalBalance)}</td>
                           <td>{a.isActive ? 'Active' : 'Inactive'}</td>
-                          {isAdmin && <td><Button variant="quiet" aria-label={`Edit ${a.code} ${a.name}`} onPress={() => setOpen({ form: 'edit', account: a })}>Edit</Button></td>}
+                          {isAdmin && <td><IconButton label={`Edit ${a.code} ${a.name}`} tip="Edit" icon={<PencilSimple size={18} aria-hidden />} onPress={() => setOpen({ form: 'edit', account: a })} /></td>}
                         </tr>
                       ))}
                     </Table>
