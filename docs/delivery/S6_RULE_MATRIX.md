@@ -92,3 +92,9 @@ Set `LEDG_STORAGE_URL`, `LEDG_STORAGE_SERVICE_KEY` and `LEDG_STORAGE_BUCKET` (de
 - A file uploaded after its record was deleted stays in the bucket. S8 did not build a clean-up.
 - An upload that never finished can be removed from a draft or a posted journal (S6-10, X15).
 - `content=true` is open to any member; it may need a limit or a worker.
+
+## Checks 4 and 5 on real Storage (2026-12-11, staging)
+A second upload to the same signed link was refused, with and without `x-upsert`, and the first content stayed. Uploads
+as `text/html` and `image/svg+xml` were refused by the bucket's type list. HTML uploaded as `text/plain` and opened
+without `&download=` came back as `text/plain` with `nosniff`, so a browser shows it as text. Also fixed: a download
+that could not be requested showed nothing (S6-11).
