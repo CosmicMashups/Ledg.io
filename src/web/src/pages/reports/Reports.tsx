@@ -39,7 +39,7 @@ export function Reports() {
   )
 }
 
-const formats = ['csv', 'html', 'pdf']
+const formats = ['xlsx', 'csv', 'html', 'pdf']
 
 /** One button per file format. The file is fetched with the sign-in, then handed to the browser to save. */
 function Export({ name, label, fetch }: {

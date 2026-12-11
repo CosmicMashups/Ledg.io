@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
+import { smallTargets } from './targets'
 
 // The identity project and the API are stood in; the app and its libraries are real.
 const project = 'https://stub.supabase.co'
@@ -159,7 +160,8 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.evaluate((to) => { history.pushState(null, '', to); dispatchEvent(new PopStateEvent('popstate')) }, path)
         await expect(page.getByRole('table').first()).toBeVisible()
         if (add) await page.getByRole('button', { name: add }).first().click()
-        await expect(page.locator('[data-pane][style*="opacity"]')).toHaveCount(0)
+        // a screen and a pane fade in: text read half way through looks low in contrast
+        await expect(page.locator('[data-pane][style*="opacity"], main[style*="opacity"]')).toHaveCount(0)
         const found = (await new AxeBuilder({ page }).exclude('[data-live-announcer]').analyze())
           .violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
         expect(found.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`), `${name} ${width}`).toEqual([])
@@ -171,6 +173,30 @@ for (const scheme of ['light', 'dark'] as const) {
     }
   })
 }
+
+for (const [pointer, min] of [['mouse', 24], ['touch', 44]] as const)
+  test.describe(`${pointer}`, () => {
+    test.use(pointer === 'touch' ? { hasTouch: true, isMobile: true, viewport: { width: 768, height: 1000 } } : { viewport: { width: 1280, height: 900 } })
+    test(`S3-20 targets on sign-in and the setup screens are at least ${min}px with ${pointer}`, async ({ page }) => {
+      await stub(page)
+      await page.goto('/sign-in')
+      await expect(page.getByLabel('Email')).toBeVisible()
+      const small = (await smallTargets(page, min)).map((s) => `sign-in: ${s}`)
+      await open(page, '/accounts')
+      for (const [name, path, add] of screens) {
+        await page.evaluate((to) => { history.pushState(null, '', to); dispatchEvent(new PopStateEvent('popstate')) }, path)
+        await expect(page.getByRole('table').first()).toBeVisible()
+        small.push(...(await smallTargets(page, min)).map((s) => `${name}: ${s}`))
+        if (!add) continue
+        await page.getByRole('button', { name: add }).first().click()
+        await expect(page.locator('[data-pane][style*="opacity"]')).toHaveCount(0)
+        small.push(...(await smallTargets(page, min)).map((s) => `${name} form: ${s}`))
+        await page.getByRole('button', { name: 'Cancel' }).click()
+        await expect(page.locator('[data-pane]')).toHaveCount(0)
+      }
+      expect([...new Set(small)]).toEqual([])
+    })
+  })
 
 // Records every transform the app writes, to see what moved.
 const watch = (page: Page) => page.addInitScript(() => {

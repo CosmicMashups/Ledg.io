@@ -188,13 +188,27 @@ public partial class PostingTests
         var admin = "s5aa-" + Guid.NewGuid();
         await Ledg.Migrations.Provisioning.CreateAdminAsync(_pg.OwnerConn, AuthTests.Issuer, admin, null);
 
-        foreach (var format in new[] { "csv", "html", "pdf" })
+        foreach (var format in new[] { "csv", "xlsx", "html", "pdf" })
         {
             var path = "books/audit-trail?from=2000-01-01&to=2999-12-31&format=" + format;
             foreach (var token in new[] { AuthTests.Token(viewer), w.Preparer, w.Approver, w.Both, AuthTests.Token(admin, mfa: false) })
                 Assert.Equal(HttpStatusCode.Forbidden, (await Download(w, path, token)).Status);
             Assert.Equal(HttpStatusCode.Unauthorized, (await Download(w, path, "not-a-token")).Status);
             Assert.Equal(HttpStatusCode.OK, (await Download(w, path, AuthTests.Token(admin))).Status);
+        }
+    }
+
+    [SkippableFact(DisplayName = "T16 every report downloads as an Excel workbook")]
+    public async Task Workbooks()
+    {
+        Need();
+        await using var w = await Setup();
+        await Posted(w, "2026-01-10", 10);
+        foreach (var path in Books(w))
+        {
+            var r = await Download(w, path + "&format=xlsx");
+            Assert.True(r.Status == HttpStatusCode.OK, path);
+            Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", r.Type);
         }
     }
 
@@ -363,7 +377,7 @@ public partial class PostingTests
             Assert.Equal("application/pdf", pdf.Type);
             Assert.StartsWith("%PDF-", Encoding.ASCII.GetString(pdf.Bytes, 0, 5));
 
-            foreach (var format in new[] { "&format=xlsx", "" })
+            foreach (var format in new[] { "&format=xml", "" })
                 Assert.Equal(HttpStatusCode.BadRequest, (await Download(w, path + format)).Status);
         }
         Assert.Equal(HttpStatusCode.BadRequest, (await Download(w, "books/general-journal?from=2026-02-01&to=2026-01-01&format=csv")).Status);

@@ -84,12 +84,16 @@ export function Documents({ files, canAdd, canRemove, ready, done }: {
 
   const download = async (f: File_) => {
     setProblem('')
-    const { data, error, response } = await api.GET('/api/entities/{entityId}/attachments/{id}/download', { params: { path: { entityId, id: f.id } } })
-    if (!data) return setProblem(problemText(error, response.status))
-    // storage names the file; the link only has to be followed
-    const link = document.createElement('a')
-    link.href = data.url
-    link.click()
+    try {
+      const { data, error, response } = await api.GET('/api/entities/{entityId}/attachments/{id}/download', { params: { path: { entityId, id: f.id } } })
+      if (!data) return setProblem(problemText(error, response.status))
+      // storage names the file; the link only has to be followed
+      const link = document.createElement('a')
+      link.href = data.url
+      link.click()
+    } catch {
+      setProblem('The file could not be fetched. Check your connection and try again.')
+    }
   }
 
   const drop = (e: DragEvent) => {

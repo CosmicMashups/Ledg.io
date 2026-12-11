@@ -126,6 +126,7 @@ production once it has real data.
 |---|---|---|
 | 2026-12-11 | local containers: Supabase PostgreSQL 17 image as source and fresh targets; storage and off-site remote stood in | passed |
 | 2026-12-11 | test books made locally, backed up to a real Backblaze B2 bucket, restored into a fresh real Supabase project with real Storage | passed: chains verify, trial balance, privileges and the document are the same; signed upload and download work; public access refused |
+| 2026-12-11 | GitHub nightly workflow, run by hand from the private repository against the production database (no books yet) | passed: one encrypted dump uploaded; nothing to copy or digest. No restore of that dump |
 
 ## Known limits
 
