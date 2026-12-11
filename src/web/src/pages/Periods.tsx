@@ -7,9 +7,27 @@ import { capital, nextFiscalYearStart } from '@/lib/accounts'
 import { showDate, today } from '@/lib/dates'
 import { problemText } from '@/lib/problem'
 import { Button, Field } from '@/ui/controls'
-import { Loading, PageHead, Panel, Split, Table, useLoad } from '@/ui/layout'
+import { Loading, PageHead, Panel, Split, Table, useLoad, useSort } from '@/ui/layout'
 import { useTitle } from './pages'
 import { Closing, type Ask } from './Closing'
+
+type Period = Extract<Ask, { what: string }>['period']
+
+function PeriodTable({ year, periods, approves, ask }: { year: number; periods: Period[]; approves: boolean; ask: (ask: Ask) => void }) {
+  const order = useSort<Period>([(p) => p.startDate, (p) => p.endDate, (p) => p.status])
+  return (
+    <Table order={order} label={`Periods of fiscal year ${year}`} head={approves ? ['From', 'To', 'Status', 'Action'] : ['From', 'To', 'Status']}>
+      {order.apply(periods).map((p) => (
+        <tr key={p.id}><td>{showDate(p.startDate)}</td><td>{showDate(p.endDate)}</td><td>{capital(p.status)}</td>
+          {approves && <td>
+            {p.status === 'open' && <Button variant="quiet" aria-label={`Close ${showDate(p.startDate)} to ${showDate(p.endDate)}`} onPress={() => ask({ what: 'close', period: p })}>Close</Button>}
+            {p.status === 'closed' && <Button variant="quiet" aria-label={`Reopen ${showDate(p.startDate)} to ${showDate(p.endDate)}`} onPress={() => ask({ what: 'reopen', period: p })}>Reopen</Button>}
+          </td>}
+        </tr>
+      ))}
+    </Table>
+  )
+}
 
 export function Periods({ isAdmin }: { isAdmin: boolean }) {
   useTitle('Periods')
@@ -51,16 +69,7 @@ export function Periods({ isAdmin }: { isAdmin: boolean }) {
               : [periods.failed && <Loading key="failed" failed what="periods" retry={periods.reload} />, ...years.map((year) => (
                 <section key={year} className="mb-6">
                   <h2 className="mb-1">Fiscal year {year}</h2>
-                  <Table label={`Periods of fiscal year ${year}`} head={approves ? ['From', 'To', 'Status', 'Action'] : ['From', 'To', 'Status']}>
-                    {periods.data!.filter((p) => Number(p.fiscalYear) === year).map((p) => (
-                      <tr key={p.id}><td>{showDate(p.startDate)}</td><td>{showDate(p.endDate)}</td><td>{capital(p.status)}</td>
-                          {approves && <td>
-                            {p.status === 'open' && <Button variant="quiet" aria-label={`Close ${showDate(p.startDate)} to ${showDate(p.endDate)}`} onPress={() => setAsk({ what: 'close', period: p })}>Close</Button>}
-                            {p.status === 'closed' && <Button variant="quiet" aria-label={`Reopen ${showDate(p.startDate)} to ${showDate(p.endDate)}`} onPress={() => setAsk({ what: 'reopen', period: p })}>Reopen</Button>}
-                          </td>}
-                        </tr>
-                    ))}
-                  </Table>
+                  <PeriodTable year={year} periods={periods.data!.filter((p) => Number(p.fiscalYear) === year)} approves={approves} ask={setAsk} />
                 </section>
               ))]}
       </Split>

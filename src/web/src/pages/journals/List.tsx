@@ -8,7 +8,7 @@ import { groupJournals } from '@/lib/figures'
 import { parseDate } from '@/lib/journal'
 import { money } from '@/lib/money'
 import { Button, Field } from '@/ui/controls'
-import { Badge, Card, Loading, PageHead, Table, useLoad } from '@/ui/layout'
+import { Badge, Card, Loading, PageHead, Table, useLoad, useSort } from '@/ui/layout'
 import { useEnterOnChange } from '@/ui/motion'
 import { useTitle } from '../pages'
 
@@ -42,8 +42,30 @@ function Journals({ status, find }: { status: string; find: string }) {
   const rows = useRef<HTMLDivElement>(null)
   useEnterOnChange(rows, filter.status, {})
 
+  type Row = NonNullable<typeof list.data>['journals'][number]
+  const order = useSort<Row>([(j) => j.accountingDate, (j) => Number(j.journalNumber ?? '') || '', (j) => j.description || '', (j) => Number(j.amount),
+    (j) => (j.status === 'draft' ? 'Draft' : j.reversed ? 'Reversed' : 'Posted')])
+
   const total = Number(list.data?.total ?? 0), pages = Math.max(1, Math.ceil(total / Number(list.data?.pageSize ?? 100)))
   const filtered = !!(filter.status || filter.from || filter.to || filter.q)
+
+  const line = (j: Row) => (
+    <tr key={j.id} className="hover:bg-panel">
+      <td className="whitespace-nowrap">{showDate(j.accountingDate)}</td>
+      <td className="whitespace-nowrap">{j.journalNumber ? `GJ-${j.journalNumber}` : ''}</td>
+      <td className="w-full">
+        <Link to={`/journals/${j.id}`} className="underline">{j.description || 'No description'}</Link>
+        {j.createdByEmail && <p className="text-muted text-sm">{j.createdByEmail}</p>}
+      </td>
+      <td className="text-right">{money(j.amount)}</td>
+      <td>
+        {j.status === 'draft' ? <Badge tone="warn" icon={<PencilSimple size={12} aria-hidden />}>Draft</Badge>
+          : j.reversed ? <Badge icon={<ArrowUUpLeft size={12} aria-hidden />}>Reversed</Badge>
+            : <Badge tone="info" icon={<Check size={12} weight="bold" aria-hidden />}>Posted</Badge>}
+      </td>
+      <td aria-hidden className="text-muted"><CaretRight size={14} /></td>
+    </tr>
+  )
 
   return (
     <>
@@ -70,8 +92,9 @@ function Journals({ status, find }: { status: string; find: string }) {
             {!list.data ? !list.failed && <div className="p-4"><Loading failed={false} what="journals" retry={list.reload} /></div>
               : total === 0 ? <p role="status" className="p-4">{filtered ? 'No journal matches.' : 'No journals yet.'}</p>
                 : (
-                  <Table flush label="Journals" figures={[3]} head={['Date', 'Number', 'Description', `Amount (${company.functionalCurrency})`, 'Status', '']}>
-                    {groupJournals(list.data.journals, today()).map((group) => (
+                  <Table order={order} flush label="Journals" figures={[3]} head={['Date', 'Number', 'Description', `Amount (${company.functionalCurrency})`, 'Status', '']}>
+                    {/* sorted, the rows run together; normal brings the groups back */}
+                    {order.sort ? order.apply(list.data.journals).map(line) : groupJournals(list.data.journals, today()).map((group) => (
                       <Fragment key={group.title}>
                         <tr className="bg-panel/50 font-semibold">
                           <th scope="rowgroup" colSpan={3} className="border-b border-line px-4 py-1.5 text-sm">{group.title}</th>
@@ -79,23 +102,7 @@ function Journals({ status, find }: { status: string; find: string }) {
                           <td className="text-right text-sm">{pages === 1 ? money(group.total) : ''}</td>
                           <td colSpan={2} />
                         </tr>
-                        {group.rows.map((j) => (
-                          <tr key={j.id} className="hover:bg-panel">
-                            <td className="whitespace-nowrap">{showDate(j.accountingDate)}</td>
-                            <td className="whitespace-nowrap">{j.journalNumber ? `GJ-${j.journalNumber}` : ''}</td>
-                            <td className="w-full">
-                              <Link to={`/journals/${j.id}`} className="underline">{j.description || 'No description'}</Link>
-                              {j.createdByEmail && <p className="text-muted text-sm">{j.createdByEmail}</p>}
-                            </td>
-                            <td className="text-right">{money(j.amount)}</td>
-                            <td>
-                              {j.status === 'draft' ? <Badge tone="warn" icon={<PencilSimple size={12} aria-hidden />}>Draft</Badge>
-                                : j.reversed ? <Badge icon={<ArrowUUpLeft size={12} aria-hidden />}>Reversed</Badge>
-                                  : <Badge tone="info" icon={<Check size={12} weight="bold" aria-hidden />}>Posted</Badge>}
-                            </td>
-                            <td aria-hidden className="text-muted"><CaretRight size={14} /></td>
-                          </tr>
-                        ))}
+                        {group.rows.map(line)}
                       </Fragment>
                     ))}
                   </Table>
@@ -103,7 +110,7 @@ function Journals({ status, find }: { status: string; find: string }) {
           </div>
           {!!total && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2">
-              <p role="status" className="text-muted text-sm">{pages > 1 ? `Page ${filter.page} of ${pages}, ${total} journals` : `${total} ${total === 1 ? 'journal' : 'journals'}`}</p>
+              <p role="status" className="text-muted text-sm">{pages > 1 ? `Page ${filter.page} of ${pages}, ${total} journals${order.sort ? '. Sorting covers this page only.' : ''}` : `${total} ${total === 1 ? 'journal' : 'journals'}`}</p>
               {pages > 1 && (
                 <div className="flex gap-2">
                   <Button variant="quiet" isDisabled={filter.page === 1} onPress={() => set({ page: filter.page - 1 })}>Previous</Button>

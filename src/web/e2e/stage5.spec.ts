@@ -247,3 +247,19 @@ test('S6-9 each period button says which period it acts on', async ({ page }) =>
   await open(page, '/periods')
   await expect(page.getByRole('button', { name: 'Close 1 Dec 2026 to 31 Dec 2026' })).toBeVisible()
 })
+
+test('S5-sort a column header sorts ascending, descending, then back to normal', async ({ page }) => {
+  await stub(page)
+  await open(page, '/accounts')
+  const table = page.getByRole('region', { name: 'Chart of accounts' })
+  const header = table.getByRole('columnheader', { name: 'Name' })
+  const first = table.getByRole('row').nth(1)
+  await expect(first).toContainText('Cash')
+  for (const [state, name] of [['ascending', 'Cash'], ['descending', 'Sales'], [null, 'Cash']] as const) {
+    await header.getByRole('button').click()
+    if (state) await expect(header).toHaveAttribute('aria-sort', state)
+    else await expect(header).not.toHaveAttribute('aria-sort')
+    await expect(first).toContainText(name)
+  }
+  await expect(table.getByRole('columnheader', { name: 'Action' }).getByRole('button')).toHaveCount(0)
+})
