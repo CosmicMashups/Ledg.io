@@ -426,3 +426,21 @@ public partial class PostingTests
         Directory.Delete(vault, true);
     }
 }
+
+public partial class PostingTests
+{
+    [SkippableFact(DisplayName = "X15 an upload that never finished on a posted journal can be removed and attached again")]
+    public async Task PendingOnPosted()
+    {
+        Need();
+        var (w, store) = await Documents();
+        await using var _ = w;
+        var journal = await w.Draft();
+        var posted = await w.Send(HttpMethod.Post, $"{w.Root}/journals/{journal}/post", w.Approver);
+        Assert.True(posted.Status == HttpStatusCode.OK, posted.Text);
+        var first = await Add(w, journal, Bytes("late"));
+        var removed = await w.Send(HttpMethod.Delete, $"{w.Root}/attachments/{first.Id}", w.Preparer);
+        Assert.True(removed.Status == HttpStatusCode.OK, removed.Text);
+        await Attached(w, store, journal, "late");
+    }
+}
