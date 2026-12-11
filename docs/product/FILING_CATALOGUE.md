@@ -28,7 +28,7 @@ No row is verified against an official issuance. No due date here may be loaded 
 | FIL-BIR-006 | 1603Q, fringe benefit tax | Employers giving fringe benefits | Quarterly | Not established | N |
 | FIL-BIR-007 | 2550Q, VAT | VAT-registered | Quarterly | 25th after quarter | S |
 | FIL-BIR-008 | Summary list of sales, purchases and importations (SLSP) | VAT-registered | Quarterly | With 2550Q; eFPS filers differ | S |
-| FIL-BIR-009 | 2551Q, percentage tax | Non-VAT | Quarterly | 25th after quarter | S |
+| FIL-BIR-009 | 2551Q, percentage tax | Percentage tax payers (not every non-VAT business: not individuals on the 8 percent option) | Quarterly | 25th after quarter | S |
 | FIL-BIR-010 | 1702Q with SAWT | Corporations, partnerships | First three quarters | 60 days after quarter | S |
 | FIL-BIR-011 | 1701Q with SAWT | Individuals in business | First three quarters | Not established | N |
 | FIL-BIR-012 | 1702-RT, EX or MX, annual income tax | Corporations, partnerships | Annual | April 15; a 2026 extension was reported | C |
@@ -49,13 +49,17 @@ No row is verified against an official issuance. No due date here may be loaded 
 | FIL-BIR-027 | Capital gains tax and other one-time returns | On the transaction | Per transaction | Not established | N |
 | FIL-BIR-028 | Invoice authority and related permits | All issuing invoices | As needed | Event-based | N |
 
+Electronic invoicing is not a filing but has a reported compliance date of 2026-12-31 for first-wave taxpayers (S; `PLAN.md` FR-TAX-029, DEC-039). It is not yet in the tables above.
+
+A registered BMBE is reported to be exempt from income tax but still to file; sources differ on which return (C).
+
 The annual registration fee (0605) was removed from January 2024 (S). Form 0605 remains for other payments. Sources conflict on the monthly VAT declaration 2550M; confirm before listing it.
 
 ## SEC (corporations and partnerships)
 
 | ID | Filing | Frequency | Due (as reported) | Evidence |
 |---|---|---|---|---|
-| FIL-SEC-001 | Audited financial statements | Annual | Date or window set by yearly circular (2026: May 29, MC 9-2026) | S |
+| FIL-SEC-001 | Annual financial statements: audited, or for corporations within the audit threshold unaudited with a sworn Statement of Management's Responsibility (reported: 3 million pesos, SEC MC 4-2026; listed, public-interest and group A to C entities excluded) | Annual | Date or window set by yearly circular (2026: May 29, MC 9-2026) | S |
 | FIL-SEC-002 | General Information Sheet | Annual and on change | Within 30 days of the annual meeting; foreign corporations by license anniversary | S |
 | FIL-SEC-003 | Appointment of officers (one-person corporation, instead of GIS) | On incorporation and change | 15 days from incorporation; 5 days from change | S |
 | FIL-SEC-004 | Beneficial ownership declaration | On change; confirm | Not established | N |
@@ -103,7 +107,7 @@ All are N unless marked. Include only when the company profile says so.
 | FIL-OTH-001 | PCAB license renewal | Construction contractors |
 | FIL-OTH-002 | PEZA quarterly reports (30 days after quarter) and annual incentives report (April 30) (S) | PEZA-registered |
 | FIL-OTH-003 | BOI reports | BOI-registered |
-| FIL-OTH-004 | Privacy commission registration and renewal | Those meeting its thresholds |
+| FIL-OTH-004 | Privacy commission registration and renewal, or sworn declaration of exemption | Registration: 250 or more employees, sensitive information of 1,000 or more individuals, or risky processing (S, NPC Circular 2022-04). Declaration: others processing personal data |
 | FIL-OTH-005 | BSP, Insurance Commission, Cooperative Development Authority reports | Regulated entities and cooperatives |
 | FIL-OTH-006 | DTI business name renewal | Sole proprietors |
 | FIL-OTH-007 | Sector permits (environmental, sanitary, fire safety, FDA) | By activity |

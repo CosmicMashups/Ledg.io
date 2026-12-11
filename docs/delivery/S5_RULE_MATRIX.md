@@ -99,7 +99,7 @@ membership check (T10), trial balance as-of (T3). D1-D4, M4, T1-T12 and F1 faile
 - Periods closed before migration 0015 have no recorded sequence.
 - Whether "forms" means a single-journal voucher too. Not built.
 - A tax practitioner has not accepted any layout (E7).
-- FR-TAX-021 (owner, 2026-12-11): exports must follow the government-mandated format. Not confirmed met: only RMC 5-2021 Annex B was read, Annex B item 5 is covered by the CSV export of every report, and no layout has been accepted.
+- FR-TAX-031 (owner, 2026-12-11): exports must follow the government-mandated format. Not confirmed met: only RMC 5-2021 Annex B was read, Annex B item 5 is covered by the CSV export of every report, and no layout has been accepted.
 - The audit trail omits user-account events (they belong to the deployment, not an entity).
 
 ## Philippine format (BIR RMC 5-2021, Annex B), checked 2026-12-10

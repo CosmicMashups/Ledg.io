@@ -416,7 +416,19 @@ Tax functionality must be treated as a versioned compliance product, not a stati
 - **FR-TAX-018 (P1, VALIDATION_REQUIRED):** Confirm applicability and implementation details for BIR forms and schedules against current official rules before release.
 - **FR-TAX-019 (P1, VALIDATION_REQUIRED):** Confirm relevant SEC, local government, and other statutory reporting requirements for each supported entity type.
 - **FR-TAX-020 (P1):** Do not represent a generated return as filed unless filing confirmation is explicitly captured.
-- **FR-TAX-021 (P0, VALIDATION_REQUIRED; owner, 2026-12-11):** Exported spreadsheets and PDFs must follow the official format the government mandates for each report or form. Identify the governing issuance and layout per export, and have a tax practitioner accept it before real books go in.
+Added 2026-12-11 from research (all VALIDATION_REQUIRED). Basis: S = secondary sources; L = enacted text of the statute read on lawphil.net, later amendments and BIR rules not checked.
+
+- **FR-TAX-021 (P1):** Recognise output VAT on sales of goods and of services on the accrual basis at invoicing, not collection (RA 11976 as reported, S). One "invoice" replaces the sales invoice and official receipt (S).
+- **FR-TAX-022 (P1):** Support deducting output VAT on receivables left uncollected after the agreed period, and adding it back on recovery. Conditions: VAT already paid and not claimed as a bad debt (RA 11976 sec. 19, L).
+- **FR-TAX-023 (P1):** Support input VAT conditions and the treatment of input VAT tied to exempt sales (S).
+- **FR-TAX-024 (P1):** Hold corporate income tax rules as dated data: 20 percent where net taxable income is at most 5 million pesos and total assets, excluding the land used for office, plant and equipment, are at most 100 million, otherwise 25 percent (RA 11534 sec. 6, L); minimum corporate income tax of 2 percent of gross income from the fourth taxable year after operations began (L); loss carry-over; registered-enterprise regimes (S).
+- **FR-TAX-025 (P1):** Hold withholding rates and codes as dated data, including Top Withholding Agent rates (RR 24-2025: 1 percent goods, 2 percent services, 0.5 percent in listed cases, S).
+- **FR-TAX-026 (P1):** Customer invoices show creditable withholding tax as a separate line (RR 6-2026, reported effective 2026-10-16, S).
+- **FR-TAX-027 (P0, applies now):** Keep books, records and supporting documents at least 5 years from the filing deadline, or from filing if late, and longer while an audit, protest or claim is open (RA 11976 as reported, S). Nothing is purged before then. Other laws may require longer.
+- **FR-TAX-028 (P1):** Apply the reduced penalty rules for micro and small taxpayers only as recorded rules, never as a reason to relax a reminder (S).
+- **FR-TAX-029 (P1, decision DEC-039):** Electronic invoicing and sales reporting to the BIR system. First-wave taxpayers (large taxpayers, non-micro e-commerce sellers, and users of computerized accounting or invoicing software able to issue e-invoices) are reported to have until 2026-12-31 to issue e-invoices (RR 11-2025, RR 26-2025, S). Not verified against the regulations.
+- **FR-TAX-030 (P1):** Record the registration status of the computerized accounting system itself (books registration, any BIR acknowledgement or permit). Requirements not yet researched.
+- **FR-TAX-031 (P0, VALIDATION_REQUIRED; owner, 2026-12-11):** Exported spreadsheets and PDFs must follow the official format the government mandates for each report or form. Identify the governing issuance and layout per export, and have a tax practitioner accept it before real books go in.
 
 Potential BIR coverage to assess includes 1601-C, 0619-E/F, 1601-EQ/FQ, 1604-CF/E, 2316, 2307, 2306, 2550Q, 2551Q, 1702Q, 1702-RT/EX/MX, 1701Q, 1701, 1701A, and 0605. This is a planning inventory only; current applicability, form names, versions, due dates, rates, and filing methods require official-source and CPA validation.
 
@@ -1349,6 +1361,8 @@ The following decisions must be resolved before the affected features are treate
 
 - **DEC-037 (TBD):** Schedule FR-CAL and FR-NTF. They are P1 and can be built before the Phase 3 tax engine; the work package and its order against S8 and S9 are not decided.
 - **DEC-038 (TBD):** Select the email provider for reminders, and who keeps the filing catalogue verified and how often.
+
+- **DEC-039 (TBD, URGENT):** Confirm with a tax practitioner whether either first customer must issue electronic invoices by 2026-12-31, and whether Ledg.io will ever issue them. Ledg.io has no invoicing module, so any 2026 obligation has to be met outside it.
 
 - **DEC-012 (RESOLVED v0.2, merged with DEC-003):** Define whether each legal entity has one or multiple accounting books.
 - **DEC-013 (RESOLVED v0.2 — D9):** Multi-currency at launch (owner decision, accepted timeline risk). Supported functional-currency list still to be enumerated with customer data.
