@@ -9,7 +9,7 @@ been done yet. Settings are listed in the root `README.md` and in `RESTORE_RUNBO
 | CPA or tax practitioner approves numbering, rounding, tolerance, chart of accounts template, period and year-end policy (D10) | owner and client |
 | P0 requirements with no work package (approvals, soft-close, year-end close, control accounts): schedule each or lower it | owner and client |
 | Independent review of the migrations | someone who did not write them |
-| Restore drill on a real fresh Supabase project with real Storage and off-site bucket | owner |
+| Restore drill on a real fresh Supabase project with real Storage and off-site bucket (done 2026-12-11 with test books; repeat from production once it has data) | owner |
 | S9: Render staging and production, rollback, migration runbook | to build |
 
 Until then the deployment may hold test or pilot data only.

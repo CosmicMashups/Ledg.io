@@ -58,7 +58,8 @@ public sealed class DirectoryVault(string root) : IVault
 public sealed class RcloneVault(string remote) : IVault
 {
     public async Task Put(string name, string file)
-        => await Tool.Run("rclone", ["copyto", "--immutable", file, $"{remote}/{Vault.Safe(name)}"]);
+        // a key limited to one bucket may not create buckets, and rclone otherwise tries to before the first upload
+        => await Tool.Run("rclone", ["copyto", "--immutable", "--s3-no-check-bucket", file, $"{remote}/{Vault.Safe(name)}"]);
 
     public async Task<IReadOnlyList<string>> List(string folder)
     {

@@ -2,8 +2,8 @@
 
 Migration 0017, `DocumentEndpoints.cs`, `DocumentStore.cs`. Tests: `DocumentTests.cs` (X1-X12, X15), `DocumentStoreTests.cs` (X13, X14).
 
-**Not run against a real Supabase project.** All tests use a stand-in store. S6's "private bucket" and signed URLs are
-unproven until the checks under "Before real use" pass.
+The tests use a stand-in store. On 2026-12-11 the restore drill also ran upload, signed upload, signed download and the refusal of public access against real Supabase Storage; the browser upload on a real project is still not run.
+Run the remaining checks under "Before real use" for each deployment.
 
 ## Flow
 1. `POST /journals/{id}/attachments` declares `fileName`, `contentType`, `size`, `sha256` and returns an `id`.
