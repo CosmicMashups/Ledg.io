@@ -108,5 +108,5 @@ proven: reading the CI log needs a sign-in.
 ## Real drill (2026-12-11)
 Passed against a real Backblaze B2 bucket and a fresh Supabase project (see `RESTORE_RUNBOOK.md`). It found one defect:
 with a key limited to one bucket every upload was refused, because the copy tool first tried to create the bucket. Fixed
-with `--s3-no-check-bucket`; checked by the drill, with no automated test. Still not run: the GitHub nightly workflow,
-alarm mail, the heartbeat, and a backup of the production database.
+with `--s3-no-check-bucket`; checked by the drill, with no automated test. The GitHub nightly workflow then passed when run by hand against production (no books yet). Still not run: its schedule,
+alarm mail, the heartbeat, and a restore of a production dump.

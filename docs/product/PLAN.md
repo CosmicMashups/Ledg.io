@@ -416,6 +416,7 @@ Tax functionality must be treated as a versioned compliance product, not a stati
 - **FR-TAX-018 (P1, VALIDATION_REQUIRED):** Confirm applicability and implementation details for BIR forms and schedules against current official rules before release.
 - **FR-TAX-019 (P1, VALIDATION_REQUIRED):** Confirm relevant SEC, local government, and other statutory reporting requirements for each supported entity type.
 - **FR-TAX-020 (P1):** Do not represent a generated return as filed unless filing confirmation is explicitly captured.
+- **FR-TAX-021 (P0, VALIDATION_REQUIRED; owner, 2026-12-11):** Exported spreadsheets and PDFs must follow the official format the government mandates for each report or form. Identify the governing issuance and layout per export, and have a tax practitioner accept it before real books go in.
 
 Potential BIR coverage to assess includes 1601-C, 0619-E/F, 1601-EQ/FQ, 1604-CF/E, 2316, 2307, 2306, 2550Q, 2551Q, 1702Q, 1702-RT/EX/MX, 1701Q, 1701, 1701A, and 0605. This is a planning inventory only; current applicability, form names, versions, due dates, rates, and filing methods require official-source and CPA validation.
 
