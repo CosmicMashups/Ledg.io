@@ -1,6 +1,9 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Net;
+using System.Security;
 using System.Text;
+using System.Xml;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.Rendering;
 using PdfSharp.Fonts;
@@ -10,15 +13,16 @@ namespace Ledg.Api;
 /// <summary>One printable table. Cells are text, numbers or dates.</summary>
 public sealed record ReportSheet(string Title, IReadOnlyList<(string Label, object Value)> Header, string[] Columns, IReadOnlyList<object?[]> Rows);
 
-/// <summary>The same sheet as CSV, a printable web page or PDF. A re-run at the same as-of differs only in who generated it and when.</summary>
+/// <summary>The same sheet as an Excel workbook, CSV, a printable web page or PDF. A re-run at the same as-of differs only in who generated it and when.</summary>
 public static class ReportFile
 {
     private const int PdfChunk = 600;   // a table row cannot span pages, so longer text continues on the next row
 
-    public static bool Knows(string? format) => format is "csv" or "html" or "pdf";
+    public static bool Knows(string? format) => format is "xlsx" or "csv" or "html" or "pdf";
 
     public static IResult Result(string format, string name, ReportSheet sheet) => format switch
     {
+        "xlsx" => Results.File(Xlsx(sheet), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx"),
         // the byte order mark makes spreadsheet programs read UTF-8
         "csv" => Results.File([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(Csv(sheet))], "text/csv; charset=utf-8", name + ".csv"),
         "html" => Results.Text(Html(sheet), "text/html; charset=utf-8"),
@@ -51,6 +55,70 @@ public static class ReportFile
             if (cell is string && text.Length > 0 && "=+-@\t\r".Contains(text[0])) text = "'" + text;
             return text.AsSpan().IndexOfAny(",\"\r\n") < 0 ? text : "\"" + text.Replace("\"", "\"\"") + "\"";
         }
+    }
+
+    private const int CellLimit = 32767;   // Excel's longest cell
+
+    /// <summary>One worksheet, written by hand: no formulas, so user text can never run.</summary>
+    public static byte[] Xlsx(ReportSheet sheet)
+    {
+        const string main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        const string rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        const string package = "http://schemas.openxmlformats.org/package/2006";
+        const string type = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+
+        var data = new StringBuilder();
+        void Row(bool bold, params object?[] cells)
+        {
+            var parts = cells.Select(c => c is string s ? Pieces(Clean(s), CellLimit).ToArray() : null).ToArray();
+            for (var n = 0; n < Math.Max(1, parts.Max(p => p?.Length ?? 0) ); n++)
+            {
+                data.Append("<row>");
+                for (var i = 0; i < cells.Length; i++)
+                {
+                    if (parts[i] is { } text)
+                        data.Append(n < text.Length
+                            ? $"<c t=\"inlineStr\"{(bold ? " s=\"1\"" : "")}><is><t xml:space=\"preserve\">{SecurityElement.Escape(text[n])}</t></is></c>"
+                            : "<c/>");
+                    else if (n > 0 || cells[i] is null) data.Append("<c/>");
+                    else if (cells[i] is DateOnly d) data.Append($"<c s=\"3\"><v>{d.DayNumber - new DateOnly(1899, 12, 30).DayNumber}</v></c>");
+                    else data.Append($"<c{(cells[i] is decimal ? " s=\"2\"" : "")}><v>{Convert.ToString(cells[i], CultureInfo.InvariantCulture)}</v></c>");
+                }
+                data.Append("</row>");
+            }
+        }
+        Row(true, sheet.Title);
+        foreach (var (label, value) in sheet.Header) Row(false, label, value);
+        Row(false, "");
+        Row(true, sheet.Columns);
+        foreach (var row in sheet.Rows) Row(false, row);
+
+        var widths = string.Concat(sheet.Columns.Select((c, i) =>
+            $"<col min=\"{i + 1}\" max=\"{i + 1}\" width=\"{(c is "Brief Description/Explanation" or "Account Title" or "Detail" ? 45 : 18)}\" customWidth=\"1\"/>"));
+        // a sheet name is at most 31 characters and has none of []:*?/\
+        var title = new string(Clean(sheet.Title).Where(c => !"[]:*?/\\".Contains(c)).Take(31).ToArray());
+
+        var parts = new (string Name, string Xml)[]
+        {
+            ("[Content_Types].xml", $"<Types xmlns=\"{package}/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"{type}.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"{type}.worksheet+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"{type}.styles+xml\"/></Types>"),
+            ("_rels/.rels", $"<Relationships xmlns=\"{package}/relationships\"><Relationship Id=\"rId1\" Type=\"{rel}/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"),
+            ("xl/workbook.xml", $"<workbook xmlns=\"{main}\" xmlns:r=\"{rel}\"><sheets><sheet name=\"{SecurityElement.Escape(title)}\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"),
+            ("xl/_rels/workbook.xml.rels", $"<Relationships xmlns=\"{package}/relationships\"><Relationship Id=\"rId1\" Type=\"{rel}/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"{rel}/styles\" Target=\"styles.xml\"/></Relationships>"),
+            // cell styles: 0 plain, 1 bold, 2 amount, 3 date
+            ("xl/styles.xml", $"<styleSheet xmlns=\"{main}\"><numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"#,##0.00##\"/><numFmt numFmtId=\"165\" formatCode=\"yyyy-mm-dd\"/></numFmts><fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills><borders count=\"1\"><border/></borders><cellStyleXfs count=\"1\"><xf/></cellStyleXfs><cellXfs count=\"4\"><xf/><xf fontId=\"1\" applyFont=\"1\"/><xf numFmtId=\"164\" applyNumberFormat=\"1\"/><xf numFmtId=\"165\" applyNumberFormat=\"1\"/></cellXfs></styleSheet>"),
+            ("xl/worksheets/sheet1.xml", $"<worksheet xmlns=\"{main}\"><cols>{widths}</cols><sheetData>{data}</sheetData></worksheet>"),
+        };
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+            foreach (var (name, xml) in parts)
+            {
+                using var writer = new StreamWriter(zip.CreateEntry(name).Open(), new UTF8Encoding(false));
+                writer.Write(xml);
+            }
+        return stream.ToArray();
+
+        // XML cannot carry most control characters
+        static string Clean(string s) => string.Concat(s.EnumerateRunes().Where(r => r.Value > 0xFFFF || XmlConvert.IsXmlChar((char)r.Value)));
     }
 
     private static string Html(ReportSheet sheet)

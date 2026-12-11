@@ -99,6 +99,7 @@ membership check (T10), trial balance as-of (T3). D1-D4, M4, T1-T12 and F1 faile
 - Periods closed before migration 0015 have no recorded sequence.
 - Whether "forms" means a single-journal voucher too. Not built.
 - A tax practitioner has not accepted any layout (E7).
+- FR-TAX-021 (owner, 2026-12-11): exports must follow the government-mandated format. Not confirmed met: only RMC 5-2021 Annex B was read, Annex B item 5 is covered by the CSV export of every report, and no layout has been accepted.
 - The audit trail omits user-account events (they belong to the deployment, not an entity).
 
 ## Philippine format (BIR RMC 5-2021, Annex B), checked 2026-12-10
@@ -109,7 +110,7 @@ RR 16-2006, which it cites, were not read, and no search for later amendments wa
 |---|---|
 | 3a, 3b: general journal and ledger fields (date, reference, explanation, account, debit, credit) | Met (T14) |
 | 4: registered name, address, VAT/NON-VAT REG TIN with branch code, software and version, user, date-time stamp | Met once set through `PUT /settings`; otherwise "(not set)" (T14, migration 0016) |
-| 5: save as `.csv` or `.dat` | CSV (T7). Layout rules of RR 16-2006 not checked |
+| 5: save as `.csv` or `.dat` | Every report downloads as CSV (T7) and as XLSX (T16, F3; owner, 2026-12-11). Layout rules of RR 16-2006 not checked |
 | 8: printable audit trail | Met (T8, T13) |
 | 10g: each record stamped with its creator's user ID | In the audit trail only, not on the book lines |
 | 10h: totals and out-of-balance check | Totals on journal, ledger and trial balance; the database refuses unbalanced posting |

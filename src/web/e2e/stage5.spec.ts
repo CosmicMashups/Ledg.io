@@ -142,8 +142,9 @@ test('S5-6 an export is fetched with the sign-in and saved as a file', async ({ 
   await stub(page)
   await open(page, '/reports')
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'CSV' }).click()
-  expect((await download).suggestedFilename()).toBe('trial-balance.csv')
+  await page.getByRole('button', { name: 'XLSX' }).click()
+  expect((await download).suggestedFilename()).toBe('trial-balance.xlsx')
+  await expect(page.getByRole('button', { name: 'CSV' })).toBeVisible()
 })
 
 test('S5-7 verifying says plainly what is intact and what is not', async ({ page }) => {

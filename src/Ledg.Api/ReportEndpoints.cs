@@ -214,7 +214,7 @@ public static class ReportEndpoints
 
     private static IResult Bad(string detail, string? title = null) => Results.Problem(detail, statusCode: 400, title: title);
     private static IResult BadYears() => Bad("Income and expense accounts restart each fiscal year: choose dates within one defined fiscal year.");
-    private static IResult BadFormat() => Bad("format is csv, html or pdf.");
+    private static IResult BadFormat() => Bad("format is xlsx, csv, html or pdf.");
     private static IResult BadAsOf(long head) => Bad($"asOf is 0 to {head}.");
     private static IResult TooLarge(int max) => Bad($"The export has more than {max} rows. Choose a shorter date range.", "export_too_large");
     private static int MaxRows(HttpContext http)
