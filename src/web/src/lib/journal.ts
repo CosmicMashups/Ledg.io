@@ -35,7 +35,8 @@ function scaled(text: string, places: number): bigint | undefined {
 export function parseAmount(text: string): bigint | undefined {
   if (!text.trim()) return 0n
   const value = scaled(text, 4)
-  return value !== undefined && value < 10n ** 16n ? value : undefined
+  // 15 digits is what a JSON number carries exactly; a larger amount would be rounded on the way to the server
+  return value !== undefined && value < 10n ** 15n ? value : undefined
 }
 
 export function formatAmount(value: bigint): string {
