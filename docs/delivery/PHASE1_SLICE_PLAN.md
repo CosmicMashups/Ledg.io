@@ -60,6 +60,9 @@ Records may reference Expens.io Business and/or HRIS (payroll), but Ledg.io must
 - Year-end close and opening balance carry-forward (FR-GL-042).
 - Control-account restrictions (FR-GL-005/006), which wait for subledgers.
 
+## Compliance calendar and reminders (added 2026-12-11, not scheduled)
+`PLAN.md` 4.6.3 (FR-CAL, FR-NTF) and `FILING_CATALOGUE.md`. P1, no work package yet (DEC-037). It needs an email sender and a scheduled job, and due dates verified by a CPA or tax practitioner (D10).
+
 ## Exit criteria (from PLAN.md Phase 1) and their evidence
 - Balanced journal posting is atomic: POC-1 tests 1.1-1.3, 1.10 via the API.
 - Posted journals immutable: 1.4, owner-with-triggers tampering detected by the hash chain (1c).

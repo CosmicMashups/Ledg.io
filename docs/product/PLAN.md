@@ -2,7 +2,7 @@
 
 **Document type:** Product requirements, functional specification, non-functional requirements, architecture baseline, and delivery plan  
 **Status:** Initial planning baseline — not an implementation-ready accounting policy  
-**Version:** 0.2 (G0 decisions applied; see `DECISIONS_G0.md`)  
+**Version:** 0.3 (G0 decisions applied, see `DECISIONS_G0.md`; compliance calendar and reminders added 2026-12-11)  
 **Prepared:** 2026-12-09  
 **Product:** Ledg.io Accounting System
 
@@ -420,6 +420,39 @@ Tax functionality must be treated as a versioned compliance product, not a stati
 Potential BIR coverage to assess includes 1601-C, 0619-E/F, 1601-EQ/FQ, 1604-CF/E, 2316, 2307, 2306, 2550Q, 2551Q, 1702Q, 1702-RT/EX/MX, 1701Q, 1701, 1701A, and 0605. This is a planning inventory only; current applicability, form names, versions, due dates, rates, and filing methods require official-source and CPA validation.
 
 Other bodies and obligations to assess include SEC, relevant LGUs, SSS, PhilHealth, Pag-IBIG, and applicable professional/accounting regulatory requirements. The product must not assume every entity is subject to every obligation.
+
+The working list of filings is `FILING_CATALOGUE.md`.
+
+### 4.6.3 Compliance calendar and filing reminders
+
+Added 2026-12-11 at the owner's request. These elaborate FR-TAX-015 and do not depend on the tax engine. Offsets and other defaults are PROPOSED.
+
+**Calendar**
+
+- **FR-CAL-001 (P1):** Maintain a versioned catalogue of government filings and payments for all agencies (not only BIR): agency, form, applicability rule, frequency (monthly, quarterly, annual, per event), due-date rule, filing channel, source issuance and verification date.
+- **FR-CAL-002 (P1):** Maintain a compliance profile per legal entity (entity type, tax registration, fiscal year end, employer status and numbers, locations, industry, registrations) and derive from it which filings apply. A user with permission can add, or exclude with a recorded reason, any filing, including one not in the catalogue.
+- **FR-CAL-003 (P1):** Generate each obligation per period with its due date, owner, backup, status (upcoming, in preparation, filed, paid, not applicable, overdue) and evidence. Filing and payment are separate steps where both exist. Per-event filings are created from a recorded event.
+- **FR-CAL-004 (P1, VALIDATION_REQUIRED):** A due-date rule is used only after verification against the agency's issuance. Unverified filings appear visibly marked as unverified and are never shown as complete coverage.
+- **FR-CAL-005 (P1):** Due dates follow the filing's own rule for weekends, holidays, filer group, employer number or name, and fiscal year end. An official extension can be entered, with its source, and moves open obligations and their reminders.
+- **FR-CAL-006 (P1):** A change to the catalogue or profile does not alter filed obligations; changes to open ones are recorded and the owner is told.
+
+**Reminders**
+
+- **FR-NTF-001 (P1):** Send reminders for every open obligation at configurable offsets before the due date and on the day. Default: 30, 14, 7, 3 and 1 days before, and the day itself.
+- **FR-NTF-002 (P1):** Offsets, repeat frequency, send time (Asia/Manila), channels and recipients are configurable per legal entity with an override per filing. A single offset or any set of offsets is allowed. When an obligation is created inside an offset, one reminder is sent at once instead of the missed ones.
+- **FR-NTF-003 (P1):** After the due date, repeat daily until completed or marked not applicable, and escalate to the backup after a configurable number of days.
+- **FR-NTF-004 (P1):** Channels at launch: in-app and email. Messages carry no amounts, taxpayer numbers or employee data; they link to the signed-in page.
+- **FR-NTF-005 (P1):** Reminders stop only when completion evidence (confirmation or receipt reference, date, who) or a not-applicable reason is recorded. Generating a form does not stop them (FR-TAX-020).
+- **FR-NTF-006 (P1):** Each reminder (obligation, offset, channel, recipient) is sent at most once even when the job reruns or runs twice. Missed runs are caught up. Failed sends are retried, visible and alerted; delivery history is kept.
+- **FR-NTF-007 (P1):** Turning off reminders for a filing requires permission and a reason, is audited, and remains visible on the calendar.
+
+**Acceptance criteria**
+
+- Given offsets of 7 and 1 days and the day itself, and a due date, exactly three reminders are sent per recipient and channel, on those dates, even if the job runs twice each day.
+- Given an obligation marked filed with evidence, no later reminder is sent.
+- Given an extension is entered, unsent reminders follow the new date and sent ones remain in history.
+- Given a non-VAT entity with no employees, no VAT or employer filings are generated.
+- Given a user without access to an entity, they receive none of its reminders and cannot see its calendar.
 
 ## 4.7 Payroll accounting
 
@@ -1312,6 +1345,9 @@ The following decisions must be resolved before the affected features are treate
 - **DEC-011 (VALIDATION_REQUIRED):** Determine privacy, retention, and data-processing obligations for payroll, TIN, bank, and customer data.
 
 ## 13.3 Multi-entity and currency
+
+- **DEC-037 (TBD):** Schedule FR-CAL and FR-NTF. They are P1 and can be built before the Phase 3 tax engine; the work package and its order against S8 and S9 are not decided.
+- **DEC-038 (TBD):** Select the email provider for reminders, and who keeps the filing catalogue verified and how often.
 
 - **DEC-012 (RESOLVED v0.2, merged with DEC-003):** Define whether each legal entity has one or multiple accounting books.
 - **DEC-013 (RESOLVED v0.2 — D9):** Multi-currency at launch (owner decision, accepted timeline risk). Supported functional-currency list still to be enumerated with customer data.
