@@ -35,7 +35,7 @@ accounts. Agree these in writing with the client before real books go in:
 3. Off-site bucket with another provider, and the age key (`RESTORE_RUNBOOK.md`, "Setting up a deployment").
 4. Render service from the image, with the client's variables; run `migrate`, set the `ledg_app` password,
    `create-admin`.
-5. Nightly job: GitHub environment `production`, then set `LEDG_OPS_ENABLED`. Check that alarm mail and the heartbeat
+5. Nightly job: secrets in the GitHub environment `production`, then set the **repository** variable `LEDG_OPS_ENABLED`. Check that alarm mail and the heartbeat
    arrive.
 6. Restore drill into a temporary project; record it in the runbook.
 7. Company details, chart of accounts, fiscal year and users in the app.

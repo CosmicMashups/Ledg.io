@@ -9,7 +9,7 @@ vault and their own age key. Never share either between them.
 |---|---|---|---|
 | Database dump (schemas `gl`, `iam`, `ledg_meta`, `ops`) | `dumps/<time>.dump.age` and `.sha256` | nightly | yes |
 | Attached documents | `objects/<entity>/<id>.age` | nightly, each once | yes |
-| Digest of each period close | `digests/close/<audit sequence>.json` | at the close, again nightly if that failed | no (hashes and IDs only) |
+| Digest of each period close | `digests/close/<audit sequence>-<hash start>.json` | at the close, again nightly if that failed | no (hashes and IDs only) |
 | Digest of the current chain heads | `digests/nightly/<time>-<ledger>.json` | nightly | no |
 
 Not kept: Supabase logins (passwords, second factors), project settings, secrets. See "After a restore".
@@ -43,7 +43,7 @@ on the API. Without them the nightly job writes it.
 
 ## Daily jobs and alarms
 
-- `job nightly`: dump, documents, digests (and a check of every stored digest), then the alarm checks.
+- `job nightly`: dump, documents, digests (then every chain and every stored digest is checked), then the alarm checks.
 - `job check`: the alarm checks only. Safe to run as often as wanted.
 
 Exit code 0 means everything succeeded and no alarm is raised.
@@ -55,7 +55,7 @@ Exit code 0 means everything succeeded and no alarm is raised.
 | `no-backup` | no successful dump for 26 hours | run `job nightly` and read its output |
 | job could not run | the database did not answer: paused project, outage or bad credentials | open the Supabase dashboard and resume the project |
 | heartbeat missing (from the outside monitor) | the scheduler did not run, or the run failed | check the scheduler first |
-| digest problem in `failed:digests` | the database no longer matches a stored digest | stop: treat as tampering or data loss; keep the vault, find who had owner access |
+| a problem reported in `failed:digests` | a chain does not verify, or the database no longer matches a stored digest | stop: treat as tampering or data loss; keep the vault, find who had owner access |
 
 **Idle pause.** Supabase pauses an unused free project. The daily job queries the database, which is expected to count
 as activity. This has not been observed on a real project; the heartbeat and "job could not run" alarms are what
@@ -73,7 +73,9 @@ Put the settings in a file (`restore.env`, never committed) with the **new** pro
 `LEDG_RESTORE_CONNECTION`, `LEDG_MIGRATOR_CONNECTION` (both the new database), `LEDG_VAULT`, `RCLONE_CONFIG_*`,
 `LEDG_STORAGE_URL`, `LEDG_STORAGE_SERVICE_KEY`, `LEDG_AUTH_ISSUER`.
 
-Run each step as `docker run --rm --env-file restore.env -v <folder with the key>:/key:ro <image> <command>`:
+Run each step as `docker run --rm --env-file restore.env -v <folder with the key>:/key:ro <image> <command>`. The
+container runs as the user `app`, so on Linux the key file must be readable by it. For `export` and `evidence`, also
+mount a folder it can write to, such as `-v <folder>:/out`.
 
 1. `restore /key/ledg.key` (add `dumps/<name>.dump.age` for an older dump). It refuses a database that already has a
    Ledg schema. It ends with the verification report.
@@ -81,7 +83,7 @@ Run each step as `docker run --rm --env-file restore.env -v <folder with the key
 3. In the database: `ALTER ROLE ledg_app LOGIN PASSWORD '<new secret>';`
 4. `restore-documents /key/ledg.key`
 5. For each person: create the login in the new project's Authentication, then
-   `relink-user <email> <new user ID>`. Roles and history stay; the change is on the audit chain.
+   `relink-user <email> <new user ID>` (for a user without an email, give the old login ID instead). Roles and history stay; the change is on the audit chain.
 6. `verify`. It must end with `VERIFIED`.
 7. Point the API at the new project, sign in, compare the trial balance with the last printed one.
 
@@ -90,6 +92,8 @@ Run each step as `docker run --rm --env-file restore.env -v <folder with the key
 - `digests held outside: ... missing or different` after a restore usually means the digest is **newer than the
   dump**: work posted after the dump is lost. Confirm from the digest's time that this is the reason, tell the company
   what to enter again, and keep the report. A digest older than the dump that does not match is tampering.
+- Those newer digests would fail the nightly check for ever. Once they are explained and recorded, someone with the
+  vault provider's administrator access (not the job's key) moves them out of `digests/` and keeps them.
 - Retry keys restore with the dump, so a request repeated across a restore is still recognised.
 
 ## Take the books out

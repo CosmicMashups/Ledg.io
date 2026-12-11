@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 using Ledg.Api;
 using Ledg.Api.Ops;
 using Ledg.Db.Tests;
@@ -72,9 +73,10 @@ public sealed class OpsTests : IAsyncLifetime
     {
         public readonly List<(string To, string Subject, string Body)> Sent = [];
         public bool Down;
+        public string? Refuse;
         public Task Send(string to, string subject, string body, CancellationToken ct = default)
         {
-            if (Down) throw new IOException("mail server down");
+            if (Down || Refuse is not null && subject.EndsWith(Refuse)) throw new IOException("mail server down");
             Sent.Add((to, subject, body));
             return Task.CompletedTask;
         }
@@ -213,6 +215,94 @@ public sealed class OpsTests : IAsyncLifetime
         Assert.Contains((await Digests.Check(_db, vault)).Problems, p => p.Contains("ledger"));
     }
 
+    [SkippableFact(DisplayName = "O13 the nightly digest step finds a posted entry altered in place")]
+    public async Task NightlyReadsTheRows()
+    {
+        Need();
+        await Books();
+        await Digests.Nightly(_db, Vault(), DateTimeOffset.UtcNow);
+        // the stored hashes are untouched, so comparing digests alone sees nothing
+        await Sql("SET session_replication_role = replica; UPDATE gl.journal SET description = 'changed' WHERE chain_seq = 1;");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Digests.Nightly(_db, Vault(), DateTimeOffset.UtcNow.AddDays(1)));
+        Assert.Contains("ROW_MODIFIED", error.Message);
+    }
+
+    [SkippableFact(DisplayName = "O14 a close digest is still written when its number is taken by an earlier history")]
+    public async Task DigestAfterLostHistory()
+    {
+        Need();
+        await Books();
+        var vault = Vault();
+        await Digests.Export(_db, vault);
+        // as after restoring an older dump: the same audit sequence now has another hash
+        await Sql("SET session_replication_role = replica; UPDATE gl.audit_event SET row_hash = sha256('other') WHERE action = 'close_period';");
+        Assert.Equal(1, await Digests.Export(_db, vault));
+        Assert.Equal(2, (await vault.List("digests/close")).Count);
+        Assert.Single((await Digests.Check(_db, vault)).Problems);
+    }
+
+    [SkippableFact(DisplayName = "O15 restoring the newest dump skips one that was only half stored")]
+    public async Task LatestCompleteDump()
+    {
+        Need();
+        var file = Path.Combine(_dir, "d");
+        await File.WriteAllTextAsync(file, "x");
+        foreach (var name in new[] { "dumps/20260101T000000Z.dump.age", "dumps/20260101T000000Z.dump.age.sha256", "dumps/20260102T000000Z.dump.age" })
+            await Vault().Put(name, file);
+        Assert.Equal("dumps/20260101T000000Z.dump.age", await Restore.Latest(Vault()));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Restore.Latest(new DirectoryVault(Path.Combine(_dir, "empty"))));
+    }
+
+    [SkippableFact(DisplayName = "O16 a job stuck as running is an alarm")]
+    public async Task StuckJobAlarms()
+    {
+        Need();
+        await Jobs.Once(_db, "backup", "ok", () => Task.FromResult<string?>(null));
+        await Sql("INSERT INTO ops.job_run(job, run_key, started_at) VALUES ('objects','dead', now() - interval '2 hours'), ('digests','busy', now())");
+        Assert.Equal(["failed:objects"], (await Alarms.Check(_db, long.MaxValue, DateTimeOffset.UtcNow)).Select(a => a.Key));
+    }
+
+    [SkippableFact(DisplayName = "O17 one alarm that cannot be mailed does not stop the others")]
+    public async Task EveryAlarmTried()
+    {
+        Need();
+        var mail = new Mail { Refuse = "first" };
+        Alarm[] alarms = [new("first", "a"), new("second", "b")];
+        await Assert.ThrowsAsync<IOException>(() => Alarms.Send(_db, alarms, mail, "ops@example.test", DateTimeOffset.UtcNow));
+        Assert.Equal("Ledg.io alarm: second", Assert.Single(mail.Sent).Subject);
+    }
+
+    [SkippableFact(DisplayName = "O18 an import refuses a file left out of the checksum list, and a document that is not the attached one")]
+    public async Task ImportTrustsNothingUnlisted()
+    {
+        Need();
+        var (_, store, path) = await Books();
+        foreach (var (entry, content) in new[] { ("tables/iam.app_user.csv", (string?)null), ("documents/" + path, "forged") })
+        {
+            var zip = Path.Combine(_dir, Guid.NewGuid() + ".zip");
+            await FullExport.Write(_pg.OwnerConn, store, zip);
+            using (var archive = ZipFile.Open(zip, ZipArchiveMode.Update))
+            {
+                var manifest = archive.GetEntry("manifest.json")!;
+                JsonNode json;
+                using (var read = manifest.Open()) json = JsonNode.Parse(read)!;
+                json["files"]!.AsObject().Remove(entry);
+                manifest.Delete();
+                using (var write = new StreamWriter(archive.CreateEntry("manifest.json").Open())) write.Write(json.ToJsonString());
+                if (content is not null)
+                {
+                    archive.GetEntry(entry)!.Delete();
+                    using var forged = new StreamWriter(archive.CreateEntry(entry).Open());
+                    forged.Write(content);
+                }
+            }
+            var restored = new Store();
+            var target = await EmptyDatabase();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => FullExport.Import(target, zip, restored));
+            Assert.Empty(restored.Files);
+        }
+    }
+
     [SkippableFact(DisplayName = "O6 a stored digest is never overwritten with a different one")]
     public async Task VaultIsWriteOnce()
     {
@@ -318,6 +408,12 @@ public sealed class OpsTests : IAsyncLifetime
         await Provisioning.RelinkAsync(_pg.OwnerConn, "a@example.test", "https://new/auth/v1", "s2");
         Assert.Equal("https://new/auth/v1 s2", await One<string>("SELECT issuer || ' ' || subject FROM iam.app_user"));
         Assert.Equal("OK", await One<string>("SELECT gl.verify_audit()"));
+        // a user added by ID has no email: their old login ID or their Ledg ID names them
+        await Sql("INSERT INTO iam.app_user(issuer, subject) VALUES ('https://old/auth/v1','no-email')");
+        await Provisioning.RelinkAsync(_pg.OwnerConn, "no-email", "https://new/auth/v1", "s4");
+        var id = await One<Guid>("SELECT id FROM iam.app_user WHERE subject = 's4'");
+        await Provisioning.RelinkAsync(_pg.OwnerConn, id.ToString(), "https://new/auth/v1", "s5");
+        Assert.Equal(1L, await One<long>("SELECT count(*) FROM iam.app_user WHERE subject = 's5'"));
         await Assert.ThrowsAsync<InvalidOperationException>(() => Provisioning.RelinkAsync(_pg.OwnerConn, "nobody@example.test", "https://new/auth/v1", "s3"));
     }
 }

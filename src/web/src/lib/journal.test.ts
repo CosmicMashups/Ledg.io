@@ -69,3 +69,9 @@ describe('S6-10 a fault is placed beside its line', () => {
     expect(faultsByLine(['Account 1000 has child accounts.'], lines, accounts)).toEqual(['Account 1000 has child accounts.', '', '']))
   it('leaves faults of the whole journal alone', () => expect(faultsByLine(['The journal does not balance.'], lines, accounts)).toEqual(['', '', '']))
 })
+
+it('an amount a number cannot carry exactly is refused', () => {
+  expect(parseAmount('99,999,999,999.9999')).toBe(999999999999999n)
+  expect(parseAmount('100000000000')).toBeUndefined()
+  expect(parseAmount('900719925474.0993')).toBeUndefined()
+})

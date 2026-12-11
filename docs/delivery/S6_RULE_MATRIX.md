@@ -1,6 +1,6 @@
 # S6 documents: rules, coverage and open points
 
-Migration 0017, `DocumentEndpoints.cs`, `DocumentStore.cs`. Tests: `DocumentTests.cs` (X1-X12), `DocumentStoreTests.cs` (X13).
+Migration 0017, `DocumentEndpoints.cs`, `DocumentStore.cs`. Tests: `DocumentTests.cs` (X1-X12, X15), `DocumentStoreTests.cs` (X13, X14).
 
 **Not run against a real Supabase project.** All tests use a stand-in store. S6's "private bucket" and signed URLs are
 unproven until the checks under "Before real use" pass.
@@ -56,13 +56,13 @@ journal), `ledger_rule` (file limit; removal from a posted journal); 503 `storag
 | Caller-settable fields | X1 (path), X11 | |
 | Retries and idempotency | X7, X4 | |
 | Concurrency | X7, X8 | |
-| Failure and atomicity | X9 | Lost connection mid-read; a failed file removal leaves an unreachable file (logged). S8 |
+| Failure and atomicity | X9 | Lost connection mid-read; a failed file removal leaves an unreachable file (logged); nothing cleans these up |
 | Errors | X2, X3, X9 | |
 | Audit and tamper evidence | X4, X10, X12 | |
 | Database privileges | X11 | |
 | Migration and upgrade | M1-M4 (0017 applies over posted journals) | |
 | Performance and capacity | | Not measured. `content=true` reads every file in one request |
-| Recovery | | S8: database backups do not include the files |
+| Recovery | S8: O7 and the restore drill copy and restore the files | Real Supabase Storage |
 | Real integrations and delivery | Image builds | Real Supabase Storage, CI, staging |
 | User interface | N/A until S7 | |
 
@@ -89,5 +89,6 @@ Set `LEDG_STORAGE_URL`, `LEDG_STORAGE_SERVICE_KEY` and `LEDG_STORAGE_BUCKET` (de
 - Under maker-checker, attaching does not count as preparing the journal.
 - An approver who posts without `version` posts whatever documents are attached at that moment.
 - A declared file that is never uploaded stays as `pending`, counts toward the 50, and can be deleted.
-- A file uploaded after its record was deleted stays in the bucket. Clean-up is S8.
+- A file uploaded after its record was deleted stays in the bucket. S8 did not build a clean-up.
+- An upload that never finished can be removed from a draft or a posted journal (S6-10, X15).
 - `content=true` is open to any member; it may need a limit or a worker.

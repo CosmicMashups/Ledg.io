@@ -110,7 +110,7 @@ export function Documents({ files, canAdd, canRemove, ready, done }: {
             {f.status !== 'attached' && <span className="text-warn"><Warning size={18} aria-hidden className="mr-1 inline align-text-bottom text-warn" />Not uploaded</span>}
             <span className="ml-auto flex gap-2">
               {f.status === 'attached' && <Button variant="quiet" aria-label={`Download ${f.fileName}`} onPress={() => download(f)}>Download</Button>}
-              {canRemove && <Button variant="quiet" aria-label={`Remove ${f.fileName}`} onPress={() => setRemoving(f)}>Remove</Button>}
+              {(canRemove || (canAdd && f.status !== 'attached')) && <Button variant="quiet" aria-label={`Remove ${f.fileName}`} onPress={() => setRemoving(f)}>Remove</Button>}
             </span>
           </li>
         ))}
@@ -143,7 +143,7 @@ export function Documents({ files, canAdd, canRemove, ready, done }: {
           toast.success('Document removed')
           done(id)
         }}>
-          <p>{removing.fileName} is removed from this draft of {company!.legalName}. This cannot be undone.</p>
+          <p>{removing.fileName} is removed from this journal of {company!.legalName}. This cannot be undone.</p>
         </Confirm>
       )}
       </div>

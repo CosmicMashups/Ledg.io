@@ -33,6 +33,17 @@ public class DocumentStoreTests
         Assert.Equal("POST https://p.invalid/storage/v1/object/sign/docs/e/a Bearer k {\"expiresIn\":60}", stub.Seen[1]);
     }
 
+    [Fact(DisplayName = "X14 a restored file is posted to the bucket with its type, replacing what is there")]
+    public async Task Putting()
+    {
+        HttpRequestMessage? sent = null;
+        var stub = new Stub(r => { sent = r; return Reply(HttpStatusCode.OK); });
+        await Store(stub).Put("e/a", new MemoryStream("abc"u8.ToArray()), "text/csv", default);
+        Assert.Equal("POST https://p.invalid/storage/v1/object/docs/e/a Bearer k abc", stub.Seen[0]);
+        Assert.Equal("true", sent!.Headers.GetValues("x-upsert").Single());
+        await Assert.ThrowsAsync<HttpRequestException>(() => Store(new Stub(_ => Reply(HttpStatusCode.Forbidden))).Put("e/a", new MemoryStream(), "text/csv", default));
+    }
+
     [Fact(DisplayName = "X13 a missing file reads as null; other failures throw")]
     public async Task Failures()
     {

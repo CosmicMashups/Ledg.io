@@ -11,11 +11,18 @@ public static class Restore
     private static Task Decrypt(string identityFile, string input, string output)
         => Tool.Run("age", ["-d", "-i", identityFile, "-o", output, input]);
 
+    public static async Task<string> Latest(IVault vault)
+    {
+        // the checksum is stored last, so a dump without one was never completed
+        var names = await vault.List("dumps");
+        return names.Where(n => n.EndsWith(".dump.age") && names.Contains(n + ".sha256")).LastOrDefault()
+            ?? throw new InvalidOperationException("There is no complete dump in the vault.");
+    }
+
     /// <summary>Loads a dump (the newest unless named) into a database that has no Ledg schema yet.</summary>
     public static async Task<string> Database(string connectionString, IVault vault, string identityFile, string? name)
     {
-        name ??= (await vault.List("dumps")).Where(n => n.EndsWith(".dump.age")).LastOrDefault()
-            ?? throw new InvalidOperationException("There is no dump in the vault.");
+        name ??= await Latest(vault);
         using var sealedFile = new TempFile();
         using var sum = new TempFile();
         await vault.Get(name, sealedFile.Path);
