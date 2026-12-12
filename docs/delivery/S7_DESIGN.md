@@ -177,7 +177,7 @@ Where this differs from the sections above, this wins.
 
 ## Loading screen (owner, 2026-12-12)
 The owner asked for a loading screen with GSAP animation and interaction. This overrides "nothing on page load" and "No page-load animation" above, for this screen only.
-- The mark, the name in Fraunces, and one line saying what is happening. No percentage or progress bar: nothing measures one.
+- The mark, the name in Fraunces, and an indicator with one bar for each real step (open, sign-in, account, security). Pointing at, focusing or pressing a bar names the step and its state. No percentage: nothing measures one inside a step.
 - GSAP rules the mark's double underline on a loop. The mark turns toward the pointer; pressing it replays the animation. With less motion asked for, it stays still.
 - After 8 seconds a warning and a Reload button appear. If the app's script never arrives, `public/boot.js` shows a reload link after 20 seconds.
 - `index.html` draws the same screen as plain HTML, because the content security policy allows no inline script.

@@ -4,11 +4,22 @@ import { enter, gsap, reduced, useGSAP } from './motion'
 
 export const SLOW_AFTER_MS = 8000
 
+/** What happens before the first screen, in order. */
+const STEPS = [
+  { name: 'Open Ledg.io', now: 'Opening Ledg.io.' },
+  { name: 'Find your sign-in', now: 'Finding your sign-in.' },
+  { name: 'Load your account', now: 'Loading your account.' },
+  { name: 'Check security', now: 'Checking security.' },
+]
+
 /**
- * The whole-page loading screen: the mark, ruling its double underline while the app gets ready.
+ * The whole-page loading screen: the mark ruling its double underline, over one bar for each step.
+ * A bar can be pointed at, focused or pressed to read which step it is and where it stands.
  * index.html draws the same thing as plain HTML, so nothing moves or jumps when this takes over.
  */
-export function Splash({ step }: { step: string }) {
+export function Splash({ stage }: { stage: number }) {
+  const [picked, setPicked] = useState<number | null>(null)
+  const steps = useRef<HTMLOListElement>(null)
   const [slow, setSlow] = useState(false)
   const mark = useRef<HTMLButtonElement>(null)
   const more = useRef<HTMLDivElement>(null)
@@ -29,6 +40,20 @@ export function Splash({ step }: { step: string }) {
       .fromTo('[data-dot]', { opacity: 0, y: -48 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out', immediateRender: false })
       .to({}, { duration: 0.7 })
   }, { scope: mark })
+
+  // the step in hand sweeps across its bar, since nothing measures how far it has got
+  useGSAP(() => {
+    const bar = steps.current!.querySelectorAll('[data-fill]')[stage]!
+    if (reduced()) gsap.set(bar, { scaleX: 0.5, transformOrigin: 'left center' })
+    else gsap.fromTo(bar, { scaleX: 0.35, xPercent: -35 }, { xPercent: 100, transformOrigin: 'left center', duration: 1.1, ease: 'power1.inOut', repeat: -1 })
+  }, { scope: steps, dependencies: [stage], revertOnUpdate: true })
+
+  // a finished step fills the rest of its bar
+  useGSAP(() => {
+    if (stage && !reduced()) gsap.from(steps.current!.querySelectorAll('[data-fill]')[stage - 1]!, { scaleX: 0, transformOrigin: 'left center', duration: 0.3, ease: 'power3.out' })
+  }, { scope: steps, dependencies: [stage] })
+
+  const state = (i: number) => (i < stage ? 'done' : i === stage ? 'in progress' : 'waiting')
 
   useGSAP(() => { if (slow) enter(more.current, { y: 8 }) }, { dependencies: [slow] })
 
@@ -54,7 +79,26 @@ export function Splash({ step }: { step: string }) {
         </svg>
       </button>
       <p className="font-logo text-3xl font-semibold leading-none">Ledg.io</p>
-      <p role="status" className="text-muted">{step}</p>
+      <div className="flex w-full max-w-72 flex-col items-center gap-1">
+        <ol ref={steps} aria-label="Loading steps" className="flex w-full gap-1.5">
+          {STEPS.map(({ name }, i) => (
+            <li key={name} className="flex-1">
+              <button type="button" aria-label={`${name}: ${state(i)}`} aria-current={i === stage ? 'step' : undefined}
+                onPointerEnter={() => setPicked(i)} onPointerLeave={() => setPicked(null)} onFocus={() => setPicked(i)} onBlur={() => setPicked(null)} onClick={() => setPicked(i)}
+                className="group flex min-h-11 w-full cursor-pointer items-center rounded-[4px]">
+                <span className="block h-1.5 w-full overflow-hidden rounded-full bg-line transition-[height] group-hover:h-2.5 group-focus-visible:h-2.5">
+                  {/* a key, so a bar that stops sweeping is drawn afresh */}
+                  <span data-fill key={state(i)} className={`block size-full rounded-full bg-brass ${i > stage ? 'invisible' : ''}`} />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p role="status" className="sr-only">{STEPS[stage]!.now}</p>
+        <p aria-hidden className="text-muted">
+          {picked === null ? STEPS[stage]!.now : `Step ${picked + 1} of ${STEPS.length}, ${STEPS[picked]!.name}: ${state(picked)}`}
+        </p>
+      </div>
       {/* the room is kept, so the mark does not jump when this arrives */}
       <div className="min-h-28">
         {slow && (

@@ -22,7 +22,7 @@ export function App() {
   const { pathname, search, hash } = useLocation()
   const [params] = useSearchParams()
 
-  if (session.at === 'loading') return <Splash step="Checking your sign-in." />
+  if (session.at === 'loading') return <Splash stage={session.stage} />
   // the code and authenticator steps stay on /sign-in, so the return address survives them
   if (pathname === '/sign-in') return session.at === 'ready' ? <Navigate to={returnPath(params.get('next'))} replace /> : <SignIn />
   if (session.at !== 'ready') return <Navigate to={`/sign-in?next=${encodeURIComponent(pathname + search + hash)}`} replace />

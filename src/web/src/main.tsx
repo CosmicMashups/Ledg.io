@@ -21,7 +21,7 @@ feedback()
 
 const root = createRoot(document.getElementById('root')!)
 
-root.render(<Splash step="Opening Ledg.io." />)
+root.render(<Splash stage={0} />)
 
 // read when the app starts, so one build serves every environment
 const config = await fetch('/config.json').then((r) => (r.ok ? r.json() : null), () => null)

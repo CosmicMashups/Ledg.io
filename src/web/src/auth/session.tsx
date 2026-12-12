@@ -4,7 +4,8 @@ import type { Api } from '@/api/client'
 import { type Me, nextStep } from '@/lib/access'
 
 export type Session =
-  | { at: 'loading' | 'signedOut' }
+  | { at: 'loading'; stage: number }
+  | { at: 'signedOut' }
   | { at: 'unreachable' }
   | { at: 'noAccess'; userId: string }
   | { at: 'code'; factorId: string }
@@ -15,9 +16,11 @@ type Value = { session: Session; supabase: SupabaseClient; api: Api; refresh: ()
 const Context = createContext<Value | null>(null)
 export const useSession = () => use(Context)!
 
-async function read(supabase: SupabaseClient, api: Api): Promise<Session> {
+/** `reached` hears each stage of loading as it starts; the numbers are the loading screen's steps. */
+async function read(supabase: SupabaseClient, api: Api, reached: (stage: number) => void): Promise<Session> {
   const user = (await supabase.auth.getSession()).data.session?.user
   if (!user) return { at: 'signedOut' }
+  reached(2)
   const { data: me, response } = await api.GET('/api/me')
   if (response.status === 401) {
     await supabase.auth.signOut({ scope: 'local' })
@@ -25,6 +28,7 @@ async function read(supabase: SupabaseClient, api: Api): Promise<Session> {
   }
   if (response.status === 403) return { at: 'noAccess', userId: user.id }
   if (!me) return { at: 'unreachable' }
+  reached(3)
   const level = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
   const factors = await supabase.auth.mfa.listFactors()
   if (level.error || factors.error) return { at: 'unreachable' }
@@ -36,9 +40,11 @@ async function read(supabase: SupabaseClient, api: Api): Promise<Session> {
 }
 
 export function SessionProvider({ supabase, api, children }: { supabase: SupabaseClient; api: Api; children: ReactNode }) {
-  const [session, setSession] = useState<Session>({ at: 'loading' })
+  const [session, setSession] = useState<Session>({ at: 'loading', stage: 1 })
   const refresh = useCallback(async () => {
-    setSession(await read(supabase, api).catch((): Session => ({ at: 'unreachable' })))
+    // only the first load shows its stages; reading again later must not bring the loading screen back
+    const reached = (stage: number) => setSession((s) => (s.at === 'loading' ? { at: 'loading', stage } : s))
+    setSession(await read(supabase, api, reached).catch((): Session => ({ at: 'unreachable' })))
   }, [supabase, api])
   const signOut = useCallback(async () => {
     await supabase.auth.signOut({ scope: 'local' })
