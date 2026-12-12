@@ -6,9 +6,29 @@
     <title>Ledg.io</title>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script src="/boot.js"></script>
+    <style>
+      /* the first screen, before the app's own styles and script; src/ui/Splash.tsx takes over */
+      .boot { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; padding: 0 1.5rem; text-align: center; font: 0.9375rem/1.5 system-ui, sans-serif; }
+      .boot img { width: 6rem; height: 6rem; }
+      .boot p { margin: 0; }
+      .boot .name { font: 600 1.875rem/1 "Fraunces", Georgia, serif; }
+      .boot .more { min-height: 7rem; }
+      [data-theme="dark"] body { background: #0b100f; color: #e8e6de; }
+    </style>
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="margin: 0">
+    <div id="root">
+      <main class="boot">
+        <img src="/icon.svg" alt="" />
+        <p class="name">Ledg.io</p>
+        <p role="status">Opening Ledg.io.</p>
+        <div class="more">
+          <noscript><p>Ledg.io needs JavaScript. Turn it on, then reload the page.</p></noscript>
+          <p id="boot-slow" role="alert" hidden>Ledg.io did not open. Check your connection, then <a href="">reload</a>.</p>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

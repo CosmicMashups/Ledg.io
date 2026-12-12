@@ -7,6 +7,7 @@ import { SignIn } from '@/auth/SignIn'
 import { CompanyProvider } from '@/frame/company'
 import { Frame } from '@/frame/Frame'
 import { returnPath } from '@/lib/returnPath'
+import { Splash } from '@/ui/Splash'
 import { Accounts } from '@/pages/Accounts'
 import { JournalPage } from '@/pages/journals/Journal'
 import { JournalList } from '@/pages/journals/List'
@@ -21,9 +22,9 @@ export function App() {
   const { pathname, search, hash } = useLocation()
   const [params] = useSearchParams()
 
+  if (session.at === 'loading') return <Splash step="Checking your sign-in." />
   // the code and authenticator steps stay on /sign-in, so the return address survives them
   if (pathname === '/sign-in') return session.at === 'ready' ? <Navigate to={returnPath(params.get('next'))} replace /> : <SignIn />
-  if (session.at === 'loading') return <p role="status" className="p-6">Loading.</p>
   if (session.at !== 'ready') return <Navigate to={`/sign-in?next=${encodeURIComponent(pathname + search + hash)}`} replace />
 
   const { me, email } = session

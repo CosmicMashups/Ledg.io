@@ -13,12 +13,15 @@ import { SessionProvider } from './auth/session'
 import './index.css'
 import { applyTheme, followSystemTheme } from './theme'
 import { feedback } from './ui/motion'
+import { Splash } from './ui/Splash'
 
 applyTheme()
 followSystemTheme()
 feedback()
 
 const root = createRoot(document.getElementById('root')!)
+
+root.render(<Splash step="Opening Ledg.io." />)
 
 // read when the app starts, so one build serves every environment
 const config = await fetch('/config.json').then((r) => (r.ok ? r.json() : null), () => null)

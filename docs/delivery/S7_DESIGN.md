@@ -174,3 +174,10 @@ Where this differs from the sections above, this wins.
   screen readers that says which row, and a tooltip with the action. Targets stay 24px with a mouse, 44px on touch.
 - Not chosen: a group list beside the table (names and dates wrapped with the pane open) and a guided list of
   unanswered questions (one start date for many answers).
+
+## Loading screen (owner, 2026-12-12)
+The owner asked for a loading screen with GSAP animation and interaction. This overrides "nothing on page load" and "No page-load animation" above, for this screen only.
+- The mark, the name in Fraunces, and one line saying what is happening. No percentage or progress bar: nothing measures one.
+- GSAP rules the mark's double underline on a loop. The mark turns toward the pointer; pressing it replays the animation. With less motion asked for, it stays still.
+- After 8 seconds a warning and a Reload button appear. If the app's script never arrives, `public/boot.js` shows a reload link after 20 seconds.
+- `index.html` draws the same screen as plain HTML, because the content security policy allows no inline script.

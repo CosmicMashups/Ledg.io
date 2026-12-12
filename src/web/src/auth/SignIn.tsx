@@ -117,7 +117,7 @@ export function SignIn() {
           <Button onPress={refresh}>Try again</Button>
         </>
       )}
-      {(session.at === 'loading' || session.at === 'ready') && <p role="status">Signing you in.</p>}
+      {session.at === 'ready' && <p role="status">Signing you in.</p>}
     </SignInLayout>
   )
 }
